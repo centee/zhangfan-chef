@@ -1,0 +1,8 @@
+{
+  "name": "掌饭小厨",
+  "description": "自然清新的掌饭小厨移动端美食应用原型，包含今日心情美食推荐、每日挑战、创意厨房、地区时令美食及可拖拽变身的AI小厨助手。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

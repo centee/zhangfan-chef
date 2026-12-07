@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-cream: #FAFAF6;
+    --bg-sage-light: #E8EFE3;
+    --brand-green: #91A982;
+    --accent-orange: #E99A68;
+    --text-primary: #42483F;
+    --text-secondary: #8A9185;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #42483F;
+    background-color: #EEF2EB;
+    margin: 0;
+  }
+}
+
+/* Hide scrollbars cleanly inside mobile frame while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

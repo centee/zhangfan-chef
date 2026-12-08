@@ -2,12 +2,55 @@ export type TabKey = 'ingredients' | 'recipes' | 'home' | 'community' | 'profile
 
 export type SceneRoute =
   | { type: 'tab'; tab: TabKey }
-  | { type: 'challenges' } // 1-3 美食挑战
+  | { type: 'challenges'; activeChallengeId?: string; returnTab?: TabKey } // 1-3 美食挑战
+  | { type: 'daily-challenge'; returnTab?: TabKey } // 1-1 今日挑战独立全屏页
+  | {
+      type: 'challenge-checkin';
+      challengeId: string;
+      challengeTitle: string;
+      returnRoute: SceneRoute;
+    } // 统一全屏挑战打卡页
+  | { type: 'city-picker'; returnRoute: SceneRoute } // 全国城市选择全屏页
+  | { type: 'merchant-upload'; city: string; returnRoute: SceneRoute } // 商家上传菜谱全屏页
+  | { type: 'ai-chat'; returnRoute: SceneRoute } // AI 小厨全屏聊天页
+  | { type: 'mood-recipes'; mood: MoodId } // 1-2 全屏心情食谱推荐页
   | { type: 'creative'; category: CreativeCategoryId } // 1-5 创意饮品/甜品/菜肴
   | { type: 'what-to-eat' } // 1-7 吃点啥
   | { type: 'where-to-eat'; dishId: string } // 1-8 去哪吃
   | { type: 'cooking-lab' } // 2-3 / 2-4 厨房烹饪游戏
   | { type: 'recipe-learning'; recipeId: string }; // 3-3 食谱学习界面
+
+export type ProvincialDivisionType = '省' | '自治区' | '直辖市' | '特别行政区';
+
+export type PrefectureDivisionType =
+  | '地级市'
+  | '自治州'
+  | '地区'
+  | '盟'
+  | '省辖市'
+  | '县级市'
+  | '市'
+  | '县'
+  | '直辖市'
+  | '特别行政区';
+
+export interface CityNode {
+  name: string;
+  shortName: string;
+  initial: string;
+  divisionType: PrefectureDivisionType;
+  provinceName: string;
+  isDirectSelection?: boolean;
+}
+
+export interface ProvinceCityGroup {
+  name: string;
+  shortName: string;
+  initial: string;
+  divisionType: ProvincialDivisionType;
+  directSelectable?: boolean;
+  cities: CityNode[];
+}
 
 export type IngredientCategory = '鲜蔬' | '肉蛋' | '奶' | '主食' | '调料';
 
@@ -51,12 +94,31 @@ export interface PantryIngredient {
   inStock: boolean;
 }
 
+export interface AiIngredientDraftItem {
+  tempId: string;
+  name: string;
+  amount: number;
+  unit: string;
+  category: IngredientCategory;
+  daysLeft: number;
+  emoji: string;
+}
+
 export interface PostComment {
   id: string;
   author: string;
   text: string;
   timeAgo: string;
 }
+
+export interface CommunityMediaItem {
+  id: string;
+  type: 'image' | 'video';
+  url: string;
+  name: string;
+}
+
+export type PostVisibility = 'public' | 'private';
 
 export interface CommunityPost {
   id: string;
@@ -66,8 +128,11 @@ export interface CommunityPost {
   moodLabel: string;
   topicTag?: string;
   mediaType?: 'image' | 'video';
+  mediaItems?: CommunityMediaItem[];
   isFollowedAuthor?: boolean;
   isMyWork?: boolean;
+  visibility?: PostVisibility;
+  challengeId?: string;
   title: string;
   content: string;
   image: string;
@@ -101,7 +166,16 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  createdAt?: number;
   error?: boolean;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export type MoodId = 'happy' | 'down' | 'irritable' | 'tired' | 'calm';
@@ -113,6 +187,7 @@ export type CreativeCategoryId = 'drinks' | 'desserts' | 'dishes';
 export interface MoodOption {
   id: MoodId;
   label: string;
+  headline: string;
   circleBg: string;
   activeRing: string;
   moodNote: string;
@@ -165,12 +240,15 @@ export interface CreativeRecipeItem {
 export interface RestaurantItem {
   id: string;
   name: string;
-  branch: string;
+  branch?: string;
   distanceKm: string;
   rating: number;
   address: string;
   avgPrice: string;
   openHours: string;
+  mapCoord?: { x: number; y: number };
+  mockLatLng?: { lat: number; lng: number };
+  isMockData?: boolean;
 }
 
 export interface RegionalDishItem {
@@ -178,9 +256,17 @@ export interface RegionalDishItem {
   city: string;
   title: string;
   subtitle: string;
-  recommenderType: 'official' | 'user';
+  recommenderType: 'official' | 'user' | 'merchant';
   recommenderName: string;
+  merchant?: string;
+  recommendationReason?: string;
+  ingredients?: string[];
+  steps?: string[];
   image: string;
+  mediaType?: 'image' | 'video';
+  videoUrl?: string;
+  mediaGallery?: CommunityMediaItem[];
+  isLocalDemo?: boolean;
   likes: number;
   favorites: number;
   comments: number;
@@ -210,8 +296,14 @@ export interface RecipeCheckIn {
   recipeId: string;
   recipeTitle: string;
   dateStr: string;
+  createdAt?: number;
   note: string;
   image: string;
+  images?: string[];
+  isLocalMedia?: boolean;
+  challengeId?: string;
+  challengeTitle?: string;
+  linkedPostId?: string;
 }
 
 export interface Recipe {
@@ -232,6 +324,12 @@ export interface Recipe {
   videoDurationSec?: number;
   calories: string;
   image: string;
+  mediaType?: 'image' | 'video';
+  videoUrl?: string;
+  mediaGallery?: CommunityMediaItem[];
+  merchantName?: string;
+  city?: string;
+  isLocalDemo?: boolean;
   ingredients: string[];
   steps: string[];
   chefTip: string;
@@ -242,6 +340,13 @@ export interface CitySeasonalInfo {
   weather: string;
   temp: string;
   seasonalTag: string;
+  seasonName?: string;
+  seasonalIntro?: string;
+  seasonalIngredients?: {
+    name: string;
+    tip: string;
+  }[];
+  isDemoReference?: boolean;
   featuredDishId: string;
   featuredTitle: string;
   featuredSubtitle: string;
@@ -269,4 +374,85 @@ export interface NotificationItem {
   desc: string;
   time: string;
   unread: boolean;
+}
+
+export type ProfileDrawerMenuKey =
+  | 'personalization'
+  | 'add-friends'
+  | 'drafts'
+  | 'history'
+  | 'orders'
+  | 'cart'
+  | 'guidelines'
+  | 'scan'
+  | 'support'
+  | 'settings';
+
+export interface DraftWorkItem {
+  id: string;
+  mode: 'work' | 'checkin';
+  title: string;
+  content: string;
+  topicTag?: string;
+  mediaType?: 'image' | 'video';
+  image: string;
+  updatedAt: string;
+}
+
+export interface BrowsingHistoryItem {
+  id: string;
+  targetType: 'recipe' | 'post' | 'creative';
+  targetId: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  viewedAt: string;
+}
+
+export interface CartItem {
+  id: string;
+  sourceType: 'market' | 'showcase';
+  productId: string;
+  title: string;
+  seller: string;
+  unit: string;
+  price: number;
+  quantity: number;
+  selected: boolean;
+  image: string;
+}
+
+export type OrderStatus = '待发货' | '运输中' | '已完成';
+
+export interface OrderRecord {
+  id: string;
+  items: {
+    productId: string;
+    title: string;
+    seller: string;
+    unit: string;
+    price: number;
+    quantity: number;
+    image: string;
+  }[];
+  totalPrice: number;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface FriendProfile {
+  id: string;
+  nickname: string;
+  kitchenId: string;
+  city: string;
+  bio: string;
+  specialty: string;
+  status: 'none' | 'requested' | 'friend';
+}
+
+export interface UserPreferences {
+  preferredFlavors: Exclude<FlavorFilter, '不限'>[];
+  dietaryRestrictions: string[];
+  dailyReminder: boolean;
+  expiryAlert: boolean;
 }

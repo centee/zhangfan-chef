@@ -16,6 +16,7 @@ export const SCENE4_COMMUNITY_POSTS: CommunityPost[] = [
     topicTag: '#秋日烤南瓜',
     mediaType: 'image',
     isFollowedAuthor: true,
+    challengeId: 'ch-official-autumn',
     title: '傍晚烤了一盘南瓜板栗，房间里暖烘烘的',
     content:
       '跟着掌饭小厨调整了烘烤温度，贝贝南瓜边角微焦超香甜，连不爱吃南瓜的室友都抢着吃！',
@@ -35,6 +36,7 @@ export const SCENE4_COMMUNITY_POSTS: CommunityPost[] = [
     topicTag: '#秋梨润燥饮',
     mediaType: 'video',
     isFollowedAuthor: true,
+    challengeId: 'ch-official-autumn',
     title: '自制秋梨桂花茶，冰块叮当响太解压了',
     content: '雪梨煮 3 分钟再配冷萃乌龙和干桂花，秋天的第一口清甜就靠它啦。',
     image: FOOD_IMAGES.pearDrink,
@@ -85,6 +87,7 @@ export const SCENE4_COMMUNITY_POSTS: CommunityPost[] = [
     topicTag: '#无花果下午茶',
     mediaType: 'image',
     isFollowedAuthor: true,
+    challengeId: 'ch-user-ricecooker',
     title: '无花果开心果乳酪挞，低糖酥脆超治愈',
     content: '马斯卡彭配开心果酱抹满脆挞壳，放上紫无花果切面颜值太高啦！',
     image: FOOD_IMAGES.figTart,

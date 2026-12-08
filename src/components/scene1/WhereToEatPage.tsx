@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
   Clock,
   Heart,
   MapPin,
@@ -16,20 +15,24 @@ import type { RegionalDishItem, RestaurantItem } from '../../types/kitchen';
 import { SubPageHeader } from '../common/SubPageHeader';
 
 interface WhereToEatPageProps {
+  city: string;
   dish: RegionalDishItem;
   isLiked: boolean;
   isFavorited: boolean;
   onBack: () => void;
+  onOpenCityPicker?: () => void;
   onToggleLike: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onAddRestaurant: (dishId: string, shop: RestaurantItem) => void;
 }
 
 export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
+  city,
   dish,
   isLiked,
   isFavorited,
   onBack,
+  onOpenCityPicker,
   onToggleLike,
   onToggleFavorite,
   onAddRestaurant,
@@ -51,7 +54,7 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
       branch: branch.trim() || '推荐门店',
       distanceKm: '1.9 km',
       rating: 4.7,
-      address: address.trim() || `${dish.city}热心厨友补充位置`,
+      address: address.trim() || `${city}热心厨友补充位置`,
       avgPrice: '¥38/人',
       openHours: '10:00 - 21:30',
     });
@@ -64,7 +67,23 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
 
   return (
     <div className="flex flex-col min-h-full bg-[#FAFAF6] relative">
-      <SubPageHeader title="去哪吃" onBack={onBack} />
+      <SubPageHeader
+        title="去哪吃"
+        onBack={onBack}
+        rightSlot={
+          onOpenCityPicker ? (
+            <button
+              type="button"
+              onClick={onOpenCityPicker}
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#5B7350] bg-[#E8EFE3] hover:bg-[#dce7d5] px-2.5 py-1 rounded-full cursor-pointer transition-colors"
+              aria-label="切换城市"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{city}</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="px-4 pt-3 pb-24 space-y-4">
         {/* Selected dish card */}
@@ -100,7 +119,7 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
                   isFavorited ? 'text-[#5B7350] font-medium' : ''
                 }`}
               >
-                <Bookmark className="w-3.5 h-3.5" fill={isFavorited ? 'currentColor' : 'none'} />
+                <Star className="w-3.5 h-3.5" fill={isFavorited ? 'currentColor' : 'none'} />
                 收藏
               </button>
             </div>
@@ -109,8 +128,16 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
 
         {/* Restaurants list */}
         <div className="space-y-2.5">
+          {dish.city !== city && (
+            <div className="bg-[#F7EFE8]/85 border border-[#E99A68]/25 rounded-[14px] px-3 py-2 text-[11.5px] text-[#7C5B44]">
+              当前城市为「{city}」，下方展示「{dish.title}」的{dish.city}参考门店（可点击底部补充 {city} 门店）。
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-bold text-[#42483F]">可以在这些店里吃到</h3>
+            <h3 className="text-[14px] font-bold text-[#42483F]">
+              {dish.city === city ? `可以在 ${city} 这些店里吃到` : '可以在这些店里吃到'}
+            </h3>
             <span className="text-[11.5px] text-[#8A9185] tabular-nums">
               共 {dish.restaurants.length} 家好店
             </span>

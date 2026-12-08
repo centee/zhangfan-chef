@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Bookmark,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Flame,
   Heart,
   MapPin,
   Sparkles,
+  Star,
+  Store,
   Sun,
   Trophy,
   X,
@@ -82,47 +85,182 @@ export const RecipeDetailSheet: React.FC<{
   onClose: () => void;
   onAskChef: (prompt: string) => void;
   onStartLearning?: (recipe: Recipe) => void;
-}> = ({ recipe, isSaved, onToggleSave, onClose, onAskChef, onStartLearning }) => (
-  <SheetWrapper isOpen={Boolean(recipe)} onClose={onClose} title={recipe?.title ?? '食谱详情'}>
-    {recipe && (
-      <div className="space-y-4 pb-3">
-        <div className="relative rounded-[18px] overflow-hidden aspect-[16/10] bg-[#E8EFE3]">
-          <img
-            src={recipe.image}
-            alt={recipe.title}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-          <button
-            type="button"
-            onClick={() => onToggleSave(recipe.id)}
-            className={`absolute top-2.5 right-2.5 px-3 py-1.5 rounded-full text-[12px] font-medium flex items-center gap-1 shadow-sm cursor-pointer transition-colors ${
-              isSaved
-                ? 'bg-[#E99A68] text-white'
-                : 'bg-[#FAFAF6]/90 text-[#42483F] hover:bg-white'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
-            <span>{isSaved ? '已收藏' : '收藏'}</span>
-          </button>
-        </div>
+}> = ({ recipe, isSaved, onToggleSave, onClose, onAskChef, onStartLearning }) => {
+  const [mediaIdx, setMediaIdx] = useState(0);
 
-        <div>
-          <p className="text-[13px] text-[#8A9185]">{recipe.subtitle}</p>
-          <div className="flex items-center gap-4 mt-2.5 text-[12px] text-[#42483F] tabular-nums">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-[#91A982]" />
-              {recipe.duration}
-            </span>
-            <span>·</span>
-            <span>{recipe.difficulty}</span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-[#E99A68]" />
-              {recipe.calories}
-            </span>
+  useEffect(() => {
+    setMediaIdx(0);
+  }, [recipe?.id]);
+
+  const gallery =
+    recipe?.mediaGallery && recipe.mediaGallery.length > 0
+      ? recipe.mediaGallery
+      : recipe
+        ? [
+            ...(recipe.videoUrl
+              ? [
+                  {
+                    id: `${recipe.id}-video`,
+                    type: 'video' as const,
+                    url: recipe.videoUrl,
+                    name: `${recipe.title}视频`,
+                  },
+                ]
+              : []),
+            ...(recipe.image && (!recipe.videoUrl || recipe.image !== recipe.videoUrl)
+              ? [
+                  {
+                    id: `${recipe.id}-cover`,
+                    type: 'image' as const,
+                    url: recipe.image,
+                    name: recipe.title,
+                  },
+                ]
+              : []),
+          ]
+        : [];
+
+  const safeIdx = gallery.length > 0 ? Math.min(mediaIdx, gallery.length - 1) : 0;
+  const activeMedia = gallery[safeIdx];
+  const preserveOriginalAspect = Boolean(
+    recipe?.isLocalDemo ||
+      recipe?.merchantName ||
+      recipe?.videoUrl ||
+      (recipe?.mediaGallery && recipe.mediaGallery.length > 0)
+  );
+
+  return (
+    <SheetWrapper isOpen={Boolean(recipe)} onClose={onClose} title={recipe?.title ?? '食谱详情'}>
+      {recipe && (
+        <div className="space-y-4 pb-3">
+          {recipe.merchantName && (
+            <div className="bg-[#F7EFE8] border border-[#E99A68]/35 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#A45D41] min-w-0">
+                <Store className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">商家认证菜谱 · {recipe.merchantName}</span>
+              </span>
+              {recipe.city && (
+                <span className="px-2 py-0.5 rounded-full bg-white text-[#7C5B44] text-[11px] font-medium shrink-0">
+                  {recipe.city}
+                </span>
+              )}
+            </div>
+          )}
+
+          {activeMedia && (
+            <div className="space-y-2">
+              <div
+                className={`relative rounded-[18px] overflow-hidden ${
+                  preserveOriginalAspect
+                    ? 'bg-[#262B24]/5 border border-[#E8EFE3]'
+                    : 'aspect-[16/10] bg-[#E8EFE3]'
+                }`}
+              >
+                {activeMedia.type === 'video' ? (
+                  <video
+                    key={activeMedia.url}
+                    src={activeMedia.url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-auto max-h-[62dvh] object-contain mx-auto bg-black"
+                  />
+                ) : (
+                  <img
+                    src={activeMedia.url}
+                    alt={`${recipe.title} 展示图 ${safeIdx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className={
+                      preserveOriginalAspect
+                        ? 'w-full h-auto max-h-[62dvh] object-contain mx-auto'
+                        : 'w-full h-full object-cover'
+                    }
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onToggleSave(recipe.id)}
+                  className={`absolute top-2.5 right-2.5 px-3 py-1.5 rounded-full text-[12px] font-medium flex items-center gap-1 shadow-sm cursor-pointer transition-colors ${
+                    isSaved
+                      ? 'bg-[#E99A68] text-white'
+                      : 'bg-[#FAFAF6]/90 text-[#42483F] hover:bg-white'
+                  }`}
+                >
+                  <Star className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
+                  <span>{isSaved ? '已收藏' : '收藏'}</span>
+                </button>
+
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMediaIdx((idx) => (idx - 1 + gallery.length) % gallery.length)
+                      }
+                      aria-label="上一张媒体"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMediaIdx((idx) => (idx + 1) % gallery.length)}
+                      aria-label="下一张媒体"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <span className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[11px] tabular-nums">
+                      {safeIdx + 1} / {gallery.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {gallery.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {gallery.map((m, idx) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMediaIdx(idx)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 cursor-pointer border transition-colors ${
+                        idx === safeIdx
+                          ? 'bg-[#E8EFE3] border-[#91A982] text-[#42483F] font-semibold'
+                          : 'bg-white border-[#E8EFE3] text-[#7A8375]'
+                      }`}
+                    >
+                      {m.type === 'video' ? `视频 ${idx + 1}` : `图片 ${idx + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {recipe.isLocalDemo && (
+                <p className="text-[11px] text-[#8A9185]">
+                  提示：本地上传的图片与视频仅在当前浏览器会话内有效，刷新页面后不保证保留。
+                </p>
+              )}
+            </div>
+          )}
+
+          <div>
+            <p className="text-[13px] text-[#8A9185]">{recipe.subtitle}</p>
+            <div className="flex items-center gap-4 mt-2.5 text-[12px] text-[#42483F] tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[#91A982]" />
+                {recipe.duration}
+              </span>
+              <span>·</span>
+              <span>{recipe.difficulty}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-[#E99A68]" />
+                {recipe.calories}
+              </span>
+            </div>
           </div>
-        </div>
 
         <div className="bg-[#E8EFE3]/65 rounded-[16px] p-3.5">
           <h4 className="text-[14px] font-bold text-[#42483F] mb-2">所需食材</h4>
@@ -152,36 +290,37 @@ export const RecipeDetailSheet: React.FC<{
           {recipe.chefTip}
         </div>
 
-        <div className="flex items-center gap-2">
-          {onStartLearning && (
+          <div className="flex items-center gap-2">
+            {onStartLearning && (
+              <button
+                type="button"
+                onClick={() => {
+                  const current = recipe;
+                  onClose();
+                  onStartLearning(current);
+                }}
+                className="flex-1 py-2.5 rounded-full bg-[#E99A68] hover:bg-[#e18d58] text-[#42483F] text-[13.5px] font-bold cursor-pointer transition-colors"
+              >
+                进入视频跟学
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
-                const current = recipe;
                 onClose();
-                onStartLearning(current);
+                onAskChef(`我想做「${recipe.title}」，如果手头缺某样食材可以怎么替代？`);
               }}
-              className="flex-1 py-2.5 rounded-full bg-[#E99A68] hover:bg-[#e18d58] text-[#42483F] text-[13.5px] font-bold cursor-pointer transition-colors"
+              className="flex-1 py-2.5 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              进入视频跟学
+              <Sparkles className="w-4 h-4" />
+              <span>问 AI 小厨</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onAskChef(`我想做「${recipe.title}」，如果手头缺某样食材可以怎么替代？`);
-            }}
-            className="flex-1 py-2.5 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>问 AI 小厨</span>
-          </button>
+          </div>
         </div>
-      </div>
-    )}
-  </SheetWrapper>
-);
+      )}
+    </SheetWrapper>
+  );
+};
 
 export const ChallengeSheet: React.FC<{
   isOpen: boolean;

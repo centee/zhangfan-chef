@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Bookmark,
   Check,
   CheckCircle2,
   ChefHat,
@@ -13,6 +12,7 @@ import {
   Play,
   Plus,
   Sparkles,
+  Star,
   Volume2,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -134,73 +134,97 @@ export const RecipeLearningPage: React.FC<RecipeLearningPageProps> = ({
               }`}
               aria-label="收藏食谱"
             >
-              <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+              <Star className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
             </button>
           </div>
         }
       />
 
       <div className="px-4 pt-3 pb-28 space-y-3.5">
-        {/* 模拟食谱教学视频播放区 */}
-        <section className="relative rounded-[22px] overflow-hidden border border-[#E8EFE3] bg-[#2D332B] aspect-[16/10] shadow-sm">
-          <img
-            src={recipe.image}
-            alt={recipe.title}
-            referrerPolicy="no-referrer"
-            className={`w-full h-full object-cover transition-transform duration-700 ${
-              isPlaying ? 'scale-105 opacity-85' : 'opacity-90'
+        {/* 食谱教学视频/媒体区（商家上传真实视频优先使用原生控件并保持原始比例） */}
+        {recipe.videoUrl ? (
+          <section className="relative rounded-[22px] overflow-hidden border border-[#E8EFE3] bg-black shadow-sm">
+            <video
+              src={recipe.videoUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full h-auto max-h-[58dvh] object-contain mx-auto bg-black"
+            />
+          </section>
+        ) : (
+          <section
+            className={`relative rounded-[22px] overflow-hidden border border-[#E8EFE3] bg-[#2D332B] shadow-sm ${
+              recipe.isLocalDemo ? '' : 'aspect-[16/10]'
             }`}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#262B24]/80 via-[#262B24]/15 to-transparent" />
-
-          {/* Top-left live step indicator when playing */}
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-            <span className="px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-xs text-white text-[10.5px] font-medium">
-              {isPlaying
-                ? `教学讲解中 · 第 ${currentStepFromVideo + 1} 步`
-                : `教学视频 · ${recipe.categoryLabel}`}
-            </span>
-            <span className="w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center">
-              <Volume2 className="w-3.5 h-3.5" />
-            </span>
-          </div>
-
-          {/* Center Play / Pause Button */}
-          <button
-            type="button"
-            onClick={() => setIsPlaying((p) => !p)}
-            className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-white/90 hover:bg-white text-[#42483F] shadow-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-            aria-label={isPlaying ? '暂停食谱视频' : '播放食谱视频'}
           >
-            {isPlaying ? (
-              <Pause className="w-6 h-6 fill-current" />
-            ) : (
-              <Play className="w-6 h-6 fill-current ml-0.5" />
-            )}
-          </button>
+            <img
+              src={recipe.image}
+              alt={recipe.title}
+              referrerPolicy="no-referrer"
+              className={
+                recipe.isLocalDemo
+                  ? 'w-full h-auto max-h-[58dvh] object-contain mx-auto bg-[#FAFAF6]'
+                  : `w-full h-full object-cover transition-transform duration-700 ${
+                      isPlaying ? 'scale-105 opacity-85' : 'opacity-90'
+                    }`
+              }
+            />
+            {!recipe.isLocalDemo && (
+              <>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#262B24]/80 via-[#262B24]/15 to-transparent" />
 
-          {/* Bottom Scrubber & Live Subtitle */}
-          <div className="absolute bottom-2.5 left-3 right-3 space-y-1.5">
-            {isPlaying && (
-              <div className="bg-black/55 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg line-clamp-1">
-                {recipe.steps[currentStepFromVideo]}
-              </div>
+                {/* Top-left live step indicator when playing */}
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                  <span className="px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-xs text-white text-[10.5px] font-medium">
+                    {isPlaying
+                      ? `教学讲解中 · 第 ${currentStepFromVideo + 1} 步`
+                      : `教学视频 · ${recipe.categoryLabel}`}
+                  </span>
+                  <span className="w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center">
+                    <Volume2 className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+
+                {/* Center Play / Pause Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((p) => !p)}
+                  className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-white/90 hover:bg-white text-[#42483F] shadow-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                  aria-label={isPlaying ? '暂停食谱视频' : '播放食谱视频'}
+                >
+                  {isPlaying ? (
+                    <Pause className="w-6 h-6 fill-current" />
+                  ) : (
+                    <Play className="w-6 h-6 fill-current ml-0.5" />
+                  )}
+                </button>
+
+                {/* Bottom Scrubber & Live Subtitle */}
+                <div className="absolute bottom-2.5 left-3 right-3 space-y-1.5">
+                  {isPlaying && (
+                    <div className="bg-black/55 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg line-clamp-1">
+                      {recipe.steps[currentStepFromVideo]}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 text-white text-[10.5px] tabular-nums">
+                    <span>{formatSeconds(currentSec)}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={totalSec}
+                      value={currentSec}
+                      onChange={(e) => setCurrentSec(Number(e.target.value))}
+                      className="flex-1 accent-[#E99A68] h-1.5 cursor-pointer"
+                      aria-label="视频进度"
+                    />
+                    <span>{formatSeconds(totalSec)}</span>
+                  </div>
+                </div>
+              </>
             )}
-            <div className="flex items-center gap-2 text-white text-[10.5px] tabular-nums">
-              <span>{formatSeconds(currentSec)}</span>
-              <input
-                type="range"
-                min={0}
-                max={totalSec}
-                value={currentSec}
-                onChange={(e) => setCurrentSec(Number(e.target.value))}
-                className="flex-1 accent-[#E99A68] h-1.5 cursor-pointer"
-                aria-label="视频进度"
-              />
-              <span>{formatSeconds(totalSec)}</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* 耗时 · 难度 · 份量 */}
         <section className="bg-white rounded-[18px] px-3 py-2.5 border border-[#E8EFE3] grid grid-cols-3 items-center divide-x divide-[#E8EFE3]">

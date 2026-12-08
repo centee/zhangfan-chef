@@ -1,4 +1,5 @@
 import type {
+  AiIngredientDraftItem,
   CatalogIngredient,
   CookwareType,
   IngredientCategory,
@@ -106,15 +107,241 @@ export const COOKWARE_LIST: {
   { id: 'pot', name: '汤锅', desc: '慢炖暖汤 · 适合雪梨热饮、焖饭浓汤', highlightTag: '暖胃炖煮' },
 ];
 
-export function getRecipesForIngredient(ingredientName: string): Recipe[] {
+const INGREDIENT_MATCH_ALIASES: Record<string, string[]> = {
+  西红柿: ['西红柿', '番茄'],
+  番茄: ['番茄', '西红柿'],
+  贝贝南瓜: ['贝贝南瓜', '南瓜'],
+  小白菜: ['小白菜', '青菜'],
+  鲜香菇: ['鲜香菇', '香菇', '菌菇'],
+  秋雪梨: ['秋雪梨', '雪梨', '梨'],
+  土鸡蛋: ['土鸡蛋', '鸡蛋', '蛋'],
+  鸡蛋: ['鸡蛋', '土鸡蛋'],
+  迁西板栗: ['迁西板栗', '板栗', '栗子'],
+  五常大米: ['五常大米', '大米', '米饭'],
+  手擀面: ['手擀面', '面'],
+  酥脆挞皮: ['酥脆挞皮', '挞皮', '塔皮'],
+  小米辣: ['小米辣', '红椒', '辣椒'],
+  生抽酱油: ['生抽酱油', '生抽', '酱油'],
+  桂花蜂蜜: ['桂花蜂蜜', '蜂蜜', '桂花'],
+  白砂糖: ['白砂糖', '细砂糖', '白糖', '冰糖'],
+  大蒜: ['大蒜', '蒜末', '蒜'],
+  鲜牛奶: ['鲜牛奶', '牛奶'],
+  马斯卡彭: ['马斯卡彭', '奶酪'],
+};
+
+export function getRecipesForIngredient(
+  ingredientName: string,
+  recipesList: Recipe[] = RECIPES
+): Recipe[] {
   const catalogMatch = CATALOG_INGREDIENTS.find((i) => i.name === ingredientName);
-  const direct = RECIPES.filter(
+  const keywords = INGREDIENT_MATCH_ALIASES[ingredientName] ?? [ingredientName];
+  const direct = recipesList.filter(
     (r) =>
       catalogMatch?.matchedRecipeIds.includes(r.id) ||
-      r.title.includes(ingredientName) ||
-      r.ingredients.some((ing) => ing.includes(ingredientName))
+      keywords.some(
+        (kw) =>
+          r.title.includes(kw) ||
+          r.subtitle.includes(kw) ||
+          r.ingredients.some((ing) => ing.includes(kw))
+      )
   );
-  return direct.length > 0 ? direct : RECIPES.slice(0, 3);
+  return direct.length > 0 ? direct : recipesList.slice(0, 3);
+}
+
+interface IngredientLexiconEntry {
+  name: string;
+  aliases: string[];
+  category: IngredientCategory;
+  emoji: string;
+  defaultUnit: string;
+  defaultDays: number;
+}
+
+const AI_INGREDIENT_LEXICON: IngredientLexiconEntry[] = [
+  { name: '西红柿', aliases: ['西红柿', '番茄'], category: '鲜蔬', emoji: '🍅', defaultUnit: '个', defaultDays: 3 },
+  { name: '菠菜', aliases: ['菠菜'], category: '鲜蔬', emoji: '🥬', defaultUnit: '把', defaultDays: 3 },
+  { name: '贝贝南瓜', aliases: ['贝贝南瓜', '南瓜'], category: '鲜蔬', emoji: '🎃', defaultUnit: '颗', defaultDays: 5 },
+  { name: '小白菜', aliases: ['小白菜', '油菜', '青菜', '生菜'], category: '鲜蔬', emoji: '🥬', defaultUnit: '把', defaultDays: 3 },
+  { name: '鲜香菇', aliases: ['鲜香菇', '香菇', '蘑菇', '金针菇'], category: '鲜蔬', emoji: '🍄', defaultUnit: '朵', defaultDays: 3 },
+  { name: '秋雪梨', aliases: ['秋雪梨', '雪梨', '梨子', '梨'], category: '鲜蔬', emoji: '🍐', defaultUnit: '个', defaultDays: 4 },
+  { name: '无花果', aliases: ['无花果'], category: '鲜蔬', emoji: '🫐', defaultUnit: '颗', defaultDays: 2 },
+  { name: '土豆', aliases: ['土豆', '马铃薯'], category: '鲜蔬', emoji: '🥔', defaultUnit: '个', defaultDays: 6 },
+  { name: '莲藕', aliases: ['莲藕', '藕'], category: '鲜蔬', emoji: '🪷', defaultUnit: '节', defaultDays: 4 },
+  { name: '黄瓜', aliases: ['黄瓜', '青瓜'], category: '鲜蔬', emoji: '🥒', defaultUnit: '根', defaultDays: 4 },
+  { name: '胡萝卜', aliases: ['胡萝卜', '红萝卜'], category: '鲜蔬', emoji: '🥕', defaultUnit: '根', defaultDays: 6 },
+  { name: '西兰花', aliases: ['西兰花', '花菜'], category: '鲜蔬', emoji: '🥦', defaultUnit: '颗', defaultDays: 4 },
+  { name: '茄子', aliases: ['茄子'], category: '鲜蔬', emoji: '🍆', defaultUnit: '根', defaultDays: 4 },
+  { name: '洋葱', aliases: ['洋葱'], category: '鲜蔬', emoji: '🧅', defaultUnit: '个', defaultDays: 10 },
+  { name: '苹果', aliases: ['苹果'], category: '鲜蔬', emoji: '🍎', defaultUnit: '个', defaultDays: 7 },
+  { name: '香蕉', aliases: ['香蕉'], category: '鲜蔬', emoji: '🍌', defaultUnit: '根', defaultDays: 3 },
+
+  { name: '鸡蛋', aliases: ['土鸡蛋', '鸡蛋'], category: '肉蛋', emoji: '🥚', defaultUnit: '个', defaultDays: 10 },
+  { name: '鸡腿肉', aliases: ['鸡腿肉', '鸡腿', '鸡胸肉', '鸡肉'], category: '肉蛋', emoji: '🍗', defaultUnit: '份', defaultDays: 2 },
+  { name: '牛腩', aliases: ['牛腩', '牛肉', '肥牛'], category: '肉蛋', emoji: '🥩', defaultUnit: 'g', defaultDays: 2 },
+  { name: '猪肉', aliases: ['五花肉', '瘦肉', '猪肉', '排骨'], category: '肉蛋', emoji: '🥩', defaultUnit: 'g', defaultDays: 2 },
+  { name: '鲜虾仁', aliases: ['鲜虾仁', '虾仁', '大虾', '基围虾'], category: '肉蛋', emoji: '🍤', defaultUnit: 'g', defaultDays: 2 },
+
+  { name: '鲜牛奶', aliases: ['鲜牛奶', '纯牛奶', '牛奶'], category: '奶', emoji: '🥛', defaultUnit: '盒', defaultDays: 5 },
+  { name: '酸奶', aliases: ['酸奶'], category: '奶', emoji: '🥛', defaultUnit: '杯', defaultDays: 7 },
+  { name: '马斯卡彭', aliases: ['马斯卡彭', '奶酪', '芝士'], category: '奶', emoji: '🧀', defaultUnit: '盒', defaultDays: 7 },
+  { name: '黄油', aliases: ['黄油'], category: '奶', emoji: '🧈', defaultUnit: '块', defaultDays: 14 },
+
+  { name: '迁西板栗', aliases: ['迁西板栗', '板栗', '栗子'], category: '主食', emoji: '🌰', defaultUnit: 'g', defaultDays: 7 },
+  { name: '五常大米', aliases: ['五常大米', '大米'], category: '主食', emoji: '🍚', defaultUnit: '袋', defaultDays: 30 },
+  { name: '手擀面', aliases: ['手擀面', '面条', '挂面'], category: '主食', emoji: '🍜', defaultUnit: '把', defaultDays: 10 },
+  { name: '酥脆挞皮', aliases: ['酥脆挞皮', '挞皮', '蛋挞皮'], category: '主食', emoji: '🥧', defaultUnit: '份', defaultDays: 10 },
+  { name: '豆腐', aliases: ['嫩豆腐', '老豆腐', '豆腐'], category: '主食', emoji: '🧈', defaultUnit: '块', defaultDays: 3 },
+  { name: '红薯', aliases: ['红薯', '地瓜', '番薯'], category: '主食', emoji: '🍠', defaultUnit: '个', defaultDays: 10 },
+
+  { name: '小米辣', aliases: ['小米辣', '辣椒', '青椒', '红椒'], category: '调料', emoji: '🌶️', defaultUnit: '把', defaultDays: 14 },
+  { name: '生抽酱油', aliases: ['生抽酱油', '生抽', '酱油', '老抽'], category: '调料', emoji: '🫙', defaultUnit: '瓶', defaultDays: 365 },
+  { name: '桂花蜂蜜', aliases: ['桂花蜂蜜', '蜂蜜'], category: '调料', emoji: '🍯', defaultUnit: '瓶', defaultDays: 365 },
+  { name: '白砂糖', aliases: ['白砂糖', '白糖', '冰糖'], category: '调料', emoji: '🧂', defaultUnit: '袋', defaultDays: 365 },
+  { name: '大蒜', aliases: ['大蒜', '蒜头', '蒜'], category: '调料', emoji: '🧄', defaultUnit: '头', defaultDays: 20 },
+  { name: '生姜', aliases: ['生姜', '老姜', '姜'], category: '调料', emoji: '🫚', defaultUnit: '块', defaultDays: 15 },
+  { name: '小葱', aliases: ['小葱', '大葱', '香葱', '葱'], category: '调料', emoji: '🧅', defaultUnit: '把', defaultDays: 4 },
+  { name: '蚝油', aliases: ['蚝油'], category: '调料', emoji: '🫙', defaultUnit: '瓶', defaultDays: 180 },
+  { name: '食盐', aliases: ['食盐', '食用盐', '海盐', '盐'], category: '调料', emoji: '🧂', defaultUnit: '袋', defaultDays: 365 },
+];
+
+function parseChineseOrArabicNumber(raw: string): number {
+  const trimmed = raw.trim();
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    return Math.max(1, Math.round(Number(trimmed)));
+  }
+  const map: Record<string, number> = {
+    一: 1,
+    二: 2,
+    两: 2,
+    三: 3,
+    四: 4,
+    五: 5,
+    六: 6,
+    七: 7,
+    八: 8,
+    九: 9,
+    十: 10,
+    半: 1,
+  };
+  if (trimmed in map) return map[trimmed];
+  if (trimmed.startsWith('十') && trimmed.length === 2 && trimmed[1] in map) {
+    return 10 + map[trimmed[1]];
+  }
+  return 1;
+}
+
+export function resolveIngredientMeta(name: string): {
+  category: IngredientCategory;
+  emoji: string;
+  defaultUnit: string;
+  defaultDays: number;
+} {
+  const clean = name.trim();
+  const catalogHit = CATALOG_INGREDIENTS.find((c) => c.name === clean);
+  if (catalogHit) {
+    return {
+      category: catalogHit.category,
+      emoji: catalogHit.emoji,
+      defaultUnit: catalogHit.isCondiment ? '瓶' : '份',
+      defaultDays: catalogHit.defaultDays,
+    };
+  }
+  const lexiconHit = AI_INGREDIENT_LEXICON.find(
+    (entry) => entry.name === clean || entry.aliases.some((a) => clean.includes(a))
+  );
+  if (lexiconHit) {
+    return {
+      category: lexiconHit.category,
+      emoji: lexiconHit.emoji,
+      defaultUnit: lexiconHit.defaultUnit,
+      defaultDays: lexiconHit.defaultDays,
+    };
+  }
+  return {
+    category: '鲜蔬',
+    emoji: '🥬',
+    defaultUnit: '份',
+    defaultDays: 3,
+  };
+}
+
+export function parseIngredientsFromText(text: string): AiIngredientDraftItem[] {
+  const cleanText = text.trim();
+  if (!cleanText) return [];
+
+  const unitPattern = '(?:个|颗|把|盒|袋|斤|两|克|g|kg|千克|瓶|罐|根|条|块|份|片|只|枚|朵|碗|头|节|杯)';
+  const numPattern = '(?:\\d+(?:\\.\\d+)?|[一二两三四五六七八九十半]{1,2})';
+
+  const candidates: {
+    index: number;
+    entry: IngredientLexiconEntry;
+    matchedAlias: string;
+  }[] = [];
+
+  for (const entry of AI_INGREDIENT_LEXICON) {
+    let bestIdx = -1;
+    let bestAlias = '';
+    for (const alias of entry.aliases) {
+      const idx = cleanText.indexOf(alias);
+      if (idx !== -1 && (bestIdx === -1 || idx < bestIdx || (idx === bestIdx && alias.length > bestAlias.length))) {
+        bestIdx = idx;
+        bestAlias = alias;
+      }
+    }
+    if (bestIdx !== -1) {
+      candidates.push({ index: bestIdx, entry, matchedAlias: bestAlias });
+    }
+  }
+
+  candidates.sort((a, b) => a.index - b.index);
+
+  // Deduplicate overlapping matches (e.g. 生抽酱油 vs 酱油, 土鸡蛋 vs 鸡蛋)
+  const accepted: typeof candidates = [];
+  for (const cand of candidates) {
+    const end = cand.index + cand.matchedAlias.length;
+    const overlaps = accepted.some((prev) => {
+      const prevEnd = prev.index + prev.matchedAlias.length;
+      return !(end <= prev.index || cand.index >= prevEnd);
+    });
+    if (!overlaps && !accepted.some((prev) => prev.entry.name === cand.entry.name)) {
+      accepted.push(cand);
+    }
+  }
+
+  return accepted.map((item, idx) => {
+    const beforeSlice = cleanText.slice(Math.max(0, item.index - 8), item.index);
+    const afterSlice = cleanText.slice(
+      item.index + item.matchedAlias.length,
+      item.index + item.matchedAlias.length + 8
+    );
+
+    let amount = 1;
+    let unit = item.entry.defaultUnit;
+
+    const beforeMatch = beforeSlice.match(new RegExp(`(${numPattern})\\s*(${unitPattern})?\\s*$`));
+    const afterMatch = afterSlice.match(new RegExp(`^\\s*(?:×|x)?\\s*(${numPattern})\\s*(${unitPattern})?`));
+
+    if (beforeMatch) {
+      amount = parseChineseOrArabicNumber(beforeMatch[1]);
+      if (beforeMatch[2]) unit = beforeMatch[2];
+    } else if (afterMatch) {
+      amount = parseChineseOrArabicNumber(afterMatch[1]);
+      if (afterMatch[2]) unit = afterMatch[2];
+    }
+
+    const displayName =
+      item.matchedAlias === '土鸡蛋' ? '土鸡蛋' : item.entry.name;
+
+    return {
+      tempId: `ai-ing-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+      name: displayName,
+      amount,
+      unit,
+      category: item.entry.category,
+      daysLeft: item.entry.defaultDays,
+      emoji: item.entry.emoji,
+    };
+  });
 }
 
 export function generateCookingOutcome(params: {

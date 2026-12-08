@@ -9,10 +9,14 @@ import type {
   PantryIngredient,
   Recipe,
 } from '../types/kitchen';
+import { findProvinceByCity } from './chinaCitiesData';
 
 export const CHEF_HAT_IMAGE = '/assets/aistudio/chef_hat_13dc4ac8.png';
 export const CHEF_HUMAN_IMAGE = '/assets/aistudio/chef_character1_49b4b221.png';
 export const VEGETABLE_BASKET_IMAGE = '/assets/aistudio/image_0077c50c.png';
+
+export const DAILY_CHALLENGE_ID = 'ch-daily-tomato';
+export const DAILY_CHALLENGE_TITLE = '用番茄做一道菜';
 
 export const FOOD_IMAGES = {
   contestBanner: '/src/assets/images/autumn_food_contest_banner_1796654603146.jpg',
@@ -26,57 +30,96 @@ export const MOOD_OPTIONS: MoodOption[] = [
   {
     id: 'happy',
     label: '开心',
+    headline: '今天心情很好',
     circleBg: '#F6E3BA',
     activeRing: '#E99A68',
-    moodNote: '好心情正适合做一份有仪式感的秋日小甜点或爽口茶饮。',
+    moodNote: '好心情正适合做一份有仪式感的秋日小甜点、爽口茶饮或热闹美味。',
     recommendedDish: '秋梨桂花蜜茶',
     recommendedDesc: '清甜润燥，一口喝进秋天的阳光感',
     recipeId: 'pear-osmanthus-tea',
-    matchedRecipeIds: ['pear-osmanthus-tea', 'fig-pistachio-tart', 'pumpkin-chestnut-bake'],
+    matchedRecipeIds: [
+      'pear-osmanthus-tea',
+      'fig-pistachio-tart',
+      'pumpkin-chestnut-bake',
+      'sugar-roasted-chestnuts',
+      'shiitake-chicken-soup',
+      'cold-tomato-tofu',
+    ],
   },
   {
     id: 'down',
     label: '低落',
+    headline: '今天有点低落',
     circleBg: '#DCE6EE',
     activeRing: '#88A6C2',
-    moodNote: '情绪微凉的时候，让热乎乎、软糯香甜的食物抱抱你。',
+    moodNote: '情绪微凉的时候，让热乎乎、软糯香甜的食物温柔抱抱你。',
     recommendedDish: '古法糖炒栗子',
     recommendedDesc: '趁热剥开一颗，绵密甜香瞬间治愈坏情绪',
     recipeId: 'sugar-roasted-chestnuts',
-    matchedRecipeIds: ['sugar-roasted-chestnuts', 'tomato-challenge-dish', 'fig-pistachio-tart'],
+    matchedRecipeIds: [
+      'sugar-roasted-chestnuts',
+      'tomato-challenge-dish',
+      'fig-pistachio-tart',
+      'pumpkin-chestnut-bake',
+      'shiitake-chicken-soup',
+      'tomato-scrambled-eggs',
+    ],
   },
   {
     id: 'irritable',
     label: '烦躁',
+    headline: '今天有点烦躁',
     circleBg: '#F3D8CC',
     activeRing: '#E99A68',
-    moodNote: '用快手清爽的锅气青菜和微辣香气，把烦躁统统炒走。',
+    moodNote: '用快手清爽的锅气青菜和冰润清甜的香气，把烦躁统统赶走。',
     recommendedDish: '香菇鲜辣小白菜',
     recommendedDesc: '10分钟快手出锅，脆嫩鲜香特别解腻',
     recipeId: 'shiitake-bokchoy',
-    matchedRecipeIds: ['shiitake-bokchoy', 'pear-osmanthus-tea', 'tomato-challenge-dish'],
+    matchedRecipeIds: [
+      'shiitake-bokchoy',
+      'pear-osmanthus-tea',
+      'cold-tomato-tofu',
+      'tomato-challenge-dish',
+      'tomato-scrambled-eggs',
+    ],
   },
   {
     id: 'tired',
     label: '疲惫',
+    headline: '今天有点疲惫',
     circleBg: '#E3DFEB',
     activeRing: '#9E93B8',
-    moodNote: '忙碌一天别折腾，一碗酸甜暖胃的番茄料理就能恢复元气。',
+    moodNote: '忙碌一天别折腾，一碗省心暖胃的热食就能帮你恢复元气。',
     recommendedDish: '番茄滑蛋暖心汤面',
     recommendedDesc: '零门槛暖汤下肚，轻轻松松吃饱喝足',
     recipeId: 'tomato-challenge-dish',
-    matchedRecipeIds: ['tomato-challenge-dish', 'pumpkin-chestnut-bake', 'sugar-roasted-chestnuts'],
+    matchedRecipeIds: [
+      'tomato-challenge-dish',
+      'tomato-scrambled-eggs',
+      'shiitake-chicken-soup',
+      'pumpkin-chestnut-bake',
+      'sugar-roasted-chestnuts',
+      'shiitake-bokchoy',
+    ],
   },
   {
     id: 'calm',
     label: '平静',
+    headline: '今天心情平静',
     circleBg: '#D4E4D1',
     activeRing: '#91A982',
-    moodNote: '在安静的下午，慢慢烤一盘香气扑鼻的坚果无花果挞吧。',
+    moodNote: '在安静舒缓的时光里，慢慢烘焙或炖煮一桌温和清润的料理吧。',
     recommendedDish: '无花果开心果挞',
     recommendedDesc: '酥脆挞皮配清甜果肉，配一杯清茶刚刚好',
     recipeId: 'fig-pistachio-tart',
-    matchedRecipeIds: ['fig-pistachio-tart', 'pear-osmanthus-tea', 'shiitake-bokchoy'],
+    matchedRecipeIds: [
+      'fig-pistachio-tart',
+      'pear-osmanthus-tea',
+      'pumpkin-chestnut-bake',
+      'shiitake-bokchoy',
+      'shiitake-chicken-soup',
+      'cold-tomato-tofu',
+    ],
   },
 ];
 
@@ -372,6 +415,14 @@ export const CITY_SEASONALS: CitySeasonalInfo[] = [
     weather: '晴天',
     temp: '18°C',
     seasonalTag: '北京 · 时令',
+    seasonName: '秋日进补季',
+    seasonalIntro: '北方秋风起、早晚微凉，正适合用迁西油栗、老雪梨和羊肉温润暖胃。',
+    seasonalIngredients: [
+      { name: '迁西板栗', tip: '果仁粉糯甘甜，炒食炖汤皆宜' },
+      { name: '京郊红番茄', tip: '秋茬沙瓤汁足，酸甜开胃' },
+      { name: '京白梨', tip: '脆嫩多汁，清炖润秋燥' },
+    ],
+    isDemoReference: false,
     featuredDishId: 'sugar-roasted-chestnuts',
     featuredTitle: '糖炒栗子',
     featuredSubtitle: '趁热剥开，软糯香甜。',
@@ -386,6 +437,14 @@ export const CITY_SEASONALS: CitySeasonalInfo[] = [
     weather: '微风',
     temp: '20°C',
     seasonalTag: '杭州 · 时令',
+    seasonName: '满城桂香季',
+    seasonalIntro: '杭城金桂飘香，应季莲藕、菱角与秋梨正是鲜嫩清润的好时节。',
+    seasonalIngredients: [
+      { name: '满觉陇金桂', tip: '香气清雅，制蜜酿点缀茶饮绝佳' },
+      { name: '西湖粉藕', tip: '九孔软糯拉丝，适宜灌糯米慢煨' },
+      { name: '嫩水菱角', tip: '初秋时令水八仙，清炒爽脆微甜' },
+    ],
+    isDemoReference: false,
     featuredDishId: 'pear-osmanthus-tea',
     featuredTitle: '桂花蜜雪梨茶',
     featuredSubtitle: '满城桂香里的一口清润。',
@@ -400,6 +459,14 @@ export const CITY_SEASONALS: CitySeasonalInfo[] = [
     weather: '多云',
     temp: '19°C',
     seasonalTag: '成都 · 时令',
+    seasonName: '巴蜀秋润季',
+    seasonalIntro: '盆地秋雨温润，最宜来一碗酸香老鸭汤或快手鲜辣时蔬唤醒胃口。',
+    seasonalIngredients: [
+      { name: '川西鲜菌菇', tip: '鲜香厚实，清炒炖汤都提鲜' },
+      { name: '嫩菜心', tip: '秋霜后更清甜，急火快炒脆嫩' },
+      { name: '古法红糖', tip: '配糍粑姜枣，暖身解乏' },
+    ],
+    isDemoReference: false,
     featuredDishId: 'shiitake-bokchoy',
     featuredTitle: '鲜辣菌菇炒菜心',
     featuredSubtitle: '鲜香微辣，地道烟火气。',
@@ -414,6 +481,14 @@ export const CITY_SEASONALS: CitySeasonalInfo[] = [
     weather: '晴朗',
     temp: '21°C',
     seasonalTag: '上海 · 时令',
+    seasonName: '江南金秋季',
+    seasonalIntro: '梧桐微风配上无花果与秋蟹鲜美，家常餐桌与下午茶都透着细腻讲究。',
+    seasonalIngredients: [
+      { name: '紫皮无花果', tip: '蜜甜软润，搭配乳酪清爽不腻' },
+      { name: '青壳大闸蟹', tip: '金秋脂膏丰腴，配嫩豆腐最鲜' },
+      { name: '时令鸡头米', tip: 'Q 弹清香，入汤甜品皆宜' },
+    ],
+    isDemoReference: false,
     featuredDishId: 'fig-pistachio-tart',
     featuredTitle: '无花果鲜奶挞',
     featuredSubtitle: '梧桐树下的轻盈秋日甜点。',
@@ -424,6 +499,123 @@ export const CITY_SEASONALS: CitySeasonalInfo[] = [
     ],
   },
 ];
+
+export function buildCitySeasonalInfo(
+  cityName: string,
+  provinceName?: string
+): CitySeasonalInfo {
+  const clean = cityName.trim().replace(/(特别行政区|市)$/, '') || '北京';
+  const preset = CITY_SEASONALS.find(
+    (c) => c.city === clean || c.city === cityName.trim()
+  );
+  if (preset) return preset;
+
+  const resolvedProvince = provinceName ?? findProvinceByCity(cityName)?.name ?? '';
+  const regionText = `${resolvedProvince}${clean}`;
+  const isNorth = /北京|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|陕西|甘肃|青海|宁夏|新疆|山东|河南/.test(
+    regionText
+  );
+  const isCoastOrSouth = /广东|广西|海南|福建|台湾|香港|澳门|浙江|上海|江苏/.test(regionText);
+  const isSouthwest = /四川|重庆|贵州|云南|西藏/.test(regionText);
+
+  if (isNorth) {
+    return {
+      city: clean,
+      weather: '秋高气爽',
+      temp: '17°C',
+      seasonalTag: `${clean} · 演示时令`,
+      seasonName: '秋高温补季（演示）',
+      seasonalIntro: `以下为结合${resolvedProvince || clean}北方气候特点生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalIngredients: [
+        { name: '应季板栗', tip: '粉糯香甜，适合炖鸡或空气炸锅糖烤' },
+        { name: '山药红枣', tip: '温润养胃，适宜早晚煮粥或炖汤' },
+        { name: '鲜香菇', tip: '肉厚鲜香，可提亮汤底鲜味' },
+      ],
+      isDemoReference: true,
+      featuredDishId: 'shiitake-chicken-soup',
+      featuredTitle: '香菇板栗温补炖鸡汤',
+      featuredSubtitle: `${clean}秋意渐浓，来一锅暖身板栗鲜汤（演示时令参考）。`,
+      featuredImage: FOOD_IMAGES.roastedChestnuts,
+      extraDelicacies: [
+        { name: `${clean}秋日烤板栗`, desc: '应季板栗糖烤出香，秋风微凉正当时（演示推荐）' },
+        { name: '山药红枣暖胃粥', desc: '早晚温差大，一碗热粥温润好消化（演示推荐）' },
+      ],
+    };
+  }
+
+  if (isSouthwest) {
+    return {
+      city: clean,
+      weather: '微云舒爽',
+      temp: '20°C',
+      seasonalTag: `${clean} · 演示时令`,
+      seasonName: '山野润秋（演示）',
+      seasonalIntro: `以下为结合${resolvedProvince || clean}西南饮食偏好生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalIngredients: [
+        { name: '新鲜菌菇', tip: '山野鲜香，清炒或煲汤俱佳' },
+        { name: '嫩青菜心', tip: '旺火快炒保留脆嫩与清甜' },
+        { name: '老红糖生姜', tip: '微凉时节温润驱寒' },
+      ],
+      isDemoReference: true,
+      featuredDishId: 'shiitake-bokchoy',
+      featuredTitle: '香菇鲜辣小白菜',
+      featuredSubtitle: `${clean}烟火微辣风味，鲜香下饭又清爽（演示时令参考）。`,
+      featuredImage: FOOD_IMAGES.bokchoyDish,
+      extraDelicacies: [
+        { name: `${clean}时蔬菌菇汤`, desc: '鲜菌配嫩菜，清爽解腻又有地方风味（演示推荐）' },
+        { name: '红糖姜枣糯米点', desc: '秋润微甜小食，饭后暖胃刚刚好（演示推荐）' },
+      ],
+    };
+  }
+
+  if (isCoastOrSouth) {
+    return {
+      city: clean,
+      weather: '微风润朗',
+      temp: '23°C',
+      seasonalTag: `${clean} · 演示时令`,
+      seasonName: '清润解燥季（演示）',
+      seasonalIntro: `以下为结合${resolvedProvince || clean}沿海与华南气候生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalIngredients: [
+        { name: '鲜甜雪梨', tip: '清润生津，适合煮茶或慢炖银耳' },
+        { name: '干桂花蜂蜜', tip: '花香清雅，中和秋燥' },
+        { name: '贝贝南瓜', tip: '低油烘烤，绵密清甜' },
+      ],
+      isDemoReference: true,
+      featuredDishId: 'pear-osmanthus-tea',
+      featuredTitle: '秋梨桂花蜜冰茶',
+      featuredSubtitle: `${clean}清润解燥之选，果香茶韵刚刚好（演示时令参考）。`,
+      featuredImage: FOOD_IMAGES.pearDrink,
+      extraDelicacies: [
+        { name: `${clean}清炖雪梨银耳羹`, desc: '清甜润肺，温和顺口（演示推荐）' },
+        { name: '时令蜜烤南瓜拼盘', desc: '低油烘烤留住食材本味（演示推荐）' },
+      ],
+    };
+  }
+
+  return {
+    city: clean,
+    weather: '晴朗微凉',
+    temp: '19°C',
+    seasonalTag: `${clean} · 演示时令`,
+    seasonName: '应季家常季（演示）',
+    seasonalIntro: `以下为结合${resolvedProvince || clean}秋季饮食习惯生成的演示时令参考，非实时气象或权威数据。`,
+    seasonalIngredients: [
+      { name: '贝贝南瓜', tip: '粉糯微甜，宜烤制或蒸煮' },
+      { name: '熟板栗仁', tip: '搭配蔬菜或肉类均显香气' },
+      { name: '雪梨桂花', tip: '温润解腻，老少皆宜' },
+    ],
+    isDemoReference: true,
+    featuredDishId: 'pumpkin-chestnut-bake',
+    featuredTitle: '迷迭香蜜烤南瓜板栗',
+    featuredSubtitle: `${clean}秋日家常风味，温润清甜好上手（演示时令参考）。`,
+    featuredImage: FOOD_IMAGES.contestBanner,
+    extraDelicacies: [
+      { name: `${clean}秋日暖汤时蔬`, desc: '应季鲜蔬搭配温和调味，日常三餐首选（演示推荐）' },
+      { name: '桂花雪梨饮', desc: '清润解秋燥，老少皆宜（演示推荐）' },
+    ],
+  };
+}
 
 export const CONTEST_ENTRIES: ContestEntry[] = [
   {

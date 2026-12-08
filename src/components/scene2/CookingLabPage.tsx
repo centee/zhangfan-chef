@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import {
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -9,6 +8,7 @@ import {
   Plus,
   RotateCw,
   Sparkles,
+  Star,
   Utensils,
   X,
 } from 'lucide-react';
@@ -762,7 +762,7 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
                       : 'bg-white border-[#E8EFE3] text-[#687063]'
                   }`}
                 >
-                  <Bookmark
+                  <Star
                     className="w-3.5 h-3.5"
                     fill={savedRecipeIds.includes(generatedRecipe.id) ? 'currentColor' : 'none'}
                   />

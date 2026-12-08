@@ -7,6 +7,7 @@ interface FloatingChefAssistantProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   form: AssistantForm;
   isChatOpen: boolean;
+  isHidden?: boolean;
   onToggleForm: () => void;
   onOpenChat: () => void;
 }
@@ -26,6 +27,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
   containerRef,
   form,
   isChatOpen,
+  isHidden = false,
   onToggleForm,
   onOpenChat,
 }) => {
@@ -66,7 +68,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
   }, []);
 
   const clampPosition = useCallback(
-    (x: number, y: number, targetForm: AssistantForm, bounds = containerSize) => {
+    (x: number, y: number, targetForm: AssistantForm, bounds: { width: number; height: number }) => {
       const { width, height } = getSizeForForm(targetForm);
       const minX = EDGE_MARGIN;
       const maxX = Math.max(EDGE_MARGIN, bounds.width - width - EDGE_MARGIN);
@@ -78,8 +80,11 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
         y: Math.min(Math.max(y, minY), maxY),
       };
     },
-    [containerSize, getSizeForForm]
+    [getSizeForForm]
   );
+
+  const formRef = useRef<AssistantForm>(form);
+  formRef.current = form;
 
   // Measure mobile container bounds and set default bottom-right position
   useEffect(() => {
@@ -87,17 +92,22 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
       const el = containerRef.current;
       const width = el ? el.clientWidth : 393;
       const height = el ? el.clientHeight : 852;
-      setContainerSize({ width, height });
+      const activeForm = formRef.current;
+
+      setContainerSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
 
       setPosition((prev) => {
         if (!prev) {
-          const size = getSizeForForm(form);
+          const size = getSizeForForm(activeForm);
           return {
             x: Math.max(EDGE_MARGIN, width - size.width - EDGE_MARGIN),
             y: Math.max(TOP_SAFE, height - BOTTOM_NAV_SAFE - size.height - 8),
           };
         }
-        return clampPosition(prev.x, prev.y, form, { width, height });
+        const next = clampPosition(prev.x, prev.y, activeForm, { width, height });
+        return next.x === prev.x && next.y === prev.y ? prev : next;
       });
     };
 
@@ -114,7 +124,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
       window.removeEventListener('resize', updateBounds);
       observer?.disconnect();
     };
-  }, [containerRef, form, clampPosition, getSizeForForm]);
+  }, [containerRef, clampPosition, getSizeForForm]);
 
   // Preserve current edge/position and prevent clipping when morphing between hat and human
   const prevFormRef = useRef<AssistantForm>(form);
@@ -132,7 +142,8 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
         ? containerSize.width - nextSize.width - EDGE_MARGIN
         : EDGE_MARGIN;
       const deltaY = (prevSize.height - nextSize.height) / 2;
-      return clampPosition(targetX, prev.y + deltaY, form);
+      const next = clampPosition(targetX, prev.y + deltaY, form, containerSize);
+      return next.x === prev.x && next.y === prev.y ? prev : next;
     });
   }, [form, containerSize, clampPosition, getSizeForForm]);
 
@@ -177,7 +188,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
     }
 
     if (drag.hasMoved) {
-      const next = clampPosition(drag.startPosX + dx, drag.startPosY + dy, form);
+      const next = clampPosition(drag.startPosX + dx, drag.startPosY + dy, form, containerSize);
       setPosition(next);
     }
   };
@@ -211,7 +222,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
         const snappedX = snapToRight
           ? containerSize.width - width - EDGE_MARGIN
           : EDGE_MARGIN;
-        return clampPosition(snappedX, prev.y, form);
+        return clampPosition(snappedX, prev.y, form, containerSize);
       });
       return;
     }
@@ -235,7 +246,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
   return (
     <div
       role="button"
-      tabIndex={0}
+      tabIndex={isChatOpen || isHidden ? -1 : 0}
       aria-label={
         form === 'hat'
           ? 'AI小厨助手厨师帽形态，单击打开对话，双击变身人形小厨，支持拖动'
@@ -261,7 +272,8 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
         isDragging
           ? 'transition-none scale-105'
           : 'transition-[left,top,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
-      } ${isChatOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+      } ${isChatOpen || isHidden ? 'opacity-0 pointer-events-none invisible' : 'opacity-100'}`}
+      aria-hidden={isChatOpen || isHidden}
     >
       <AnimatePresence mode="wait">
         {form === 'hat' ? (

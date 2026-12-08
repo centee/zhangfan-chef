@@ -19,6 +19,7 @@ interface ChefChatPanelProps {
   messages: ChatMessage[];
   isLoading: boolean;
   city: string;
+  weather?: string;
   moodLabel: string | null;
   onClose: () => void;
   onToggleForm: () => void;
@@ -38,6 +39,7 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
   messages,
   isLoading,
   city,
+  weather,
   moodLabel,
   onClose,
   onToggleForm,
@@ -103,7 +105,7 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
                     小厨助手
                   </h3>
                   <p className="text-[10.5px] text-[#7A8375] truncate">
-                    {city}时令
+                    {city}时令{weather ? ` · ${weather}` : ''}
                     {moodLabel ? ` · 今日心情「${moodLabel}」` : ' · 随时陪伴你的厨房灵感'}
                   </p>
                 </div>

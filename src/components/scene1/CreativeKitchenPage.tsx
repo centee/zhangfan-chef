@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Bookmark,
   CheckCircle2,
   Heart,
   ImagePlus,
@@ -8,6 +7,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Star,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -61,7 +61,7 @@ export const CreativeKitchenPage: React.FC<CreativeKitchenPageProps> = ({
   onPublishCreative,
   onOpenRecipeDetail,
 }) => {
-  const [category, setCategory] = useState<CreativeCategoryId>(initialCategory);
+  const category = initialCategory;
   const [subCategory, setSubCategory] = useState<string>('全部');
   const [query, setQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<CreativeRecipeItem | null>(null);
@@ -70,19 +70,15 @@ export const CreativeKitchenPage: React.FC<CreativeKitchenPageProps> = ({
   // 1-6 发布自创 form state
   const [coverUrl, setCoverUrl] = useState(COVER_PRESETS[0].url);
   const [title, setTitle] = useState('');
-  const [subCatInput, setSubCatInput] = useState('特调');
+  const [subCatInput, setSubCatInput] = useState(
+    CREATIVE_SUBCATEGORIES[initialCategory][1] ?? '特调'
+  );
   const [ingredientsText, setIngredientsText] = useState('');
   const [stepsText, setStepsText] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   const [priceInput, setPriceInput] = useState('3.9');
 
   const subCats = CREATIVE_SUBCATEGORIES[category];
-
-  const handleCategorySwitch = (nextCat: CreativeCategoryId) => {
-    setCategory(nextCat);
-    setSubCategory('全部');
-    setSubCatInput(CREATIVE_SUBCATEGORIES[nextCat][1] ?? '特调');
-  };
 
   const filtered = items.filter((item) => {
     if (item.category !== category) return false;
@@ -150,28 +146,7 @@ export const CreativeKitchenPage: React.FC<CreativeKitchenPageProps> = ({
 
   return (
     <div className="flex flex-col min-h-full bg-[#FAFAF6] relative">
-      <SubPageHeader
-        title={CATEGORY_TITLES[category]}
-        onBack={onBack}
-        rightSlot={
-          <div className="flex items-center gap-1">
-            {(['drinks', 'desserts', 'dishes'] as CreativeCategoryId[]).map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => handleCategorySwitch(c)}
-                className={`px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
-                  category === c
-                    ? 'bg-[#91A982] text-white'
-                    : 'bg-[#E8EFE3]/80 text-[#687063]'
-                }`}
-              >
-                {c === 'drinks' ? '饮品' : c === 'desserts' ? '甜品' : '菜肴'}
-              </button>
-            ))}
-          </div>
-        }
-      />
+      <SubPageHeader title={CATEGORY_TITLES[category]} onBack={onBack} />
 
       <div className="px-4 pt-3 pb-24 space-y-3">
         {/* Search box */}
@@ -285,7 +260,7 @@ export const CreativeKitchenPage: React.FC<CreativeKitchenPageProps> = ({
                             isFav ? 'text-[#5B7350] font-medium' : ''
                           }`}
                         >
-                          <Bookmark className="w-3.5 h-3.5" fill={isFav ? 'currentColor' : 'none'} />
+                          <Star className="w-3.5 h-3.5" fill={isFav ? 'currentColor' : 'none'} />
                           {formatNum(item.favorites + (isFav ? 1 : 0))}
                         </button>
                       </div>

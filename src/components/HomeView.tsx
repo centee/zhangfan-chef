@@ -1,12 +1,11 @@
 import React from 'react';
-import { Bell, Bookmark, ChevronRight, Heart, MapPin, Sun, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Bell, ChevronRight, MapPin, Sun, ArrowRight, CheckCircle2 } from 'lucide-react';
 import {
   CREATIVE_CATEGORIES,
   DAILY_CHALLENGE_STEPS,
+  DAILY_CHALLENGE_TITLE,
   FOOD_IMAGES,
   MOOD_OPTIONS,
-  RECIPES,
 } from '../data/kitchenData';
 import type {
   CitySeasonalInfo,
@@ -20,19 +19,13 @@ interface HomeViewProps {
   unreadNotifications: number;
   selectedMood: MoodId | null;
   completedChallengeSteps: string[];
-  likedRecipeIds: string[];
-  savedRecipeIds: string[];
   onOpenNotifications: () => void;
   onOpenCityPicker: () => void;
   onOpenContest: () => void;
   onSelectMood: (mood: MoodId) => void;
-  onToggleLikeRecipe: (id: string) => void;
-  onToggleSaveRecipe: (id: string) => void;
   onOpenChallenge: () => void;
   onOpenCreativeCategory: (catId: CreativeCategoryId) => void;
   onOpenWhatToEat: () => void;
-  onOpenRecipe: (recipeId: string) => void;
-  onAskChefWithPrompt: (prompt: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -40,26 +33,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   unreadNotifications,
   selectedMood,
   completedChallengeSteps,
-  likedRecipeIds,
-  savedRecipeIds,
   onOpenNotifications,
   onOpenCityPicker,
   onOpenContest,
   onSelectMood,
-  onToggleLikeRecipe,
-  onToggleSaveRecipe,
   onOpenChallenge,
   onOpenCreativeCategory,
   onOpenWhatToEat,
-  onOpenRecipe,
-  onAskChefWithPrompt,
 }) => {
-  const activeMood = MOOD_OPTIONS.find((m) => m.id === selectedMood) ?? null;
-  const moodRecipes = activeMood
-    ? activeMood.matchedRecipeIds
-        .map((id) => RECIPES.find((r) => r.id === id))
-        .filter((r): r is NonNullable<typeof r> => Boolean(r))
-    : [];
   const totalSteps = DAILY_CHALLENGE_STEPS.length;
   const completedCount = completedChallengeSteps.length;
   const progressPercent = Math.round((completedCount / totalSteps) * 100);
@@ -200,93 +181,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             );
           })}
         </div>
-
-        <AnimatePresence initial={false}>
-          {activeMood && (
-            <motion.div
-              key={activeMood.id}
-              initial={{ opacity: 0, height: 0, marginTop: 0 }}
-              animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
-              exit={{ opacity: 0, height: 0, marginTop: 0 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden"
-            >
-              <div className="bg-[#FAFAF6] rounded-[14px] p-3 border border-[#91A982]/25 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11.5px] text-[#687063] leading-relaxed flex-1">
-                    {activeMood.moodNote}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onAskChefWithPrompt(
-                        `我今天心情有点「${activeMood.label}」，结合现在${cityInfo.city}${cityInfo.weather}${cityInfo.temp}，能为我定制一道菜吗？`
-                      )
-                    }
-                    className="px-2.5 py-1 rounded-full bg-[#91A982] hover:bg-[#829b72] text-[11px] font-medium text-white transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>问小厨</span>
-                  </button>
-                </div>
-
-                {/* 1-2 心情匹配多张食谱卡片 */}
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                  {moodRecipes.map((recipe) => {
-                    const isLiked = likedRecipeIds.includes(recipe.id);
-                    const isSaved = savedRecipeIds.includes(recipe.id);
-                    return (
-                      <div
-                        key={recipe.id}
-                        className="bg-white rounded-[12px] p-1.5 border border-[#E8EFE3] flex flex-col justify-between"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onOpenRecipe(recipe.id)}
-                          className="text-left cursor-pointer group"
-                        >
-                          <div className="aspect-[4/3] rounded-[8px] overflow-hidden bg-[#E8EFE3]">
-                            <img
-                              src={recipe.image}
-                              alt={recipe.title}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
-                          </div>
-                          <div className="text-[11.5px] font-semibold text-[#42483F] truncate mt-1.5">
-                            {recipe.title}
-                          </div>
-                        </button>
-                        <div className="flex items-center justify-between mt-1 pt-1 border-t border-[#FAFAF6] text-[#8A9185]">
-                          <button
-                            type="button"
-                            onClick={() => onToggleLikeRecipe(recipe.id)}
-                            className={`p-0.5 cursor-pointer ${
-                              isLiked ? 'text-[#E99A68]' : 'hover:text-[#42483F]'
-                            }`}
-                            aria-label="点赞推荐食谱"
-                          >
-                            <Heart className="w-3.5 h-3.5" fill={isLiked ? 'currentColor' : 'none'} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onToggleSaveRecipe(recipe.id)}
-                            className={`p-0.5 cursor-pointer ${
-                              isSaved ? 'text-[#5B7350]' : 'hover:text-[#42483F]'
-                            }`}
-                            aria-label="收藏推荐食谱"
-                          >
-                            <Bookmark className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </section>
 
       {/* 4. 今日挑战 */}
@@ -306,7 +200,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 今日挑战
               </span>
               <span className="text-[14.5px] font-bold text-[#42483F] truncate">
-                用番茄做一道菜
+                {DAILY_CHALLENGE_TITLE}
               </span>
             </div>
             <div className="flex items-center gap-2 mt-1.5">

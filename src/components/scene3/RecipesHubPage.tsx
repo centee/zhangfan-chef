@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Bookmark,
   Filter,
   Flame,
   Heart,
   Refrigerator,
   RotateCcw,
   Search,
+  Star,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -53,6 +53,7 @@ export const RecipesHubPage: React.FC<RecipesHubPageProps> = ({
   onOpenLearning,
 }) => {
   const [query, setQuery] = useState(initialQuery);
+  const [activeTab, setActiveTab] = useState<'all' | 'fridge'>('all');
   const [appliedFilter, setAppliedFilter] = useState<RecipeFilterState>(DEFAULT_RECIPE_FILTER);
   const [draftFilter, setDraftFilter] = useState<RecipeFilterState>(DEFAULT_RECIPE_FILTER);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -75,8 +76,8 @@ export const RecipesHubPage: React.FC<RecipesHubPageProps> = ({
   );
 
   const fridgeRecommendations = React.useMemo(
-    () => matchFridgeRecipes(allRecipes, pantry),
-    [allRecipes, pantry]
+    () => matchFridgeRecipes(displayedRecipes, pantry),
+    [displayedRecipes, pantry]
   );
 
   const activeFilterCount = countActiveRecipeFilters(appliedFilter);
@@ -160,7 +161,7 @@ export const RecipesHubPage: React.FC<RecipesHubPageProps> = ({
             }`}
             aria-label={`收藏 ${recipe.title}`}
           >
-            <Bookmark className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
+            <Star className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
           </button>
         </div>
       </div>
@@ -246,74 +247,139 @@ export const RecipesHubPage: React.FC<RecipesHubPageProps> = ({
         </div>
       )}
 
-      {/* 上方区域：全部食谱（3列网格，按最近常做优先） */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Flame className="w-4 h-4 text-[#E99A68]" />
-            <h2 className="text-[15.5px] font-bold text-[#42483F]">全部菜谱</h2>
-          </div>
-          <span className="text-[11px] text-[#8A9185]">
-            {appliedFilter.sortBy === '不限' ? '最近常做优先' : appliedFilter.sortBy} · {displayedRecipes.length} 道
+      {/* 双标签页切换：全部食谱 | 根据已有食材推荐 */}
+      <div
+        className="bg-[#E8EFE3]/85 rounded-2xl p-1 grid grid-cols-2 gap-1"
+        role="tablist"
+        aria-label="食谱分类切换"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          onClick={() => setActiveTab('all')}
+          className={`py-2 px-2 rounded-xl text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            activeTab === 'all'
+              ? 'bg-white text-[#42483F] shadow-xs'
+              : 'text-[#687063] hover:text-[#42483F]'
+          }`}
+        >
+          <Flame className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-[#E99A68]' : 'text-[#8A9185]'}`} />
+          <span>全部食谱</span>
+          <span className="text-[10.5px] text-[#8A9185] tabular-nums">
+            ({displayedRecipes.length})
           </span>
-        </div>
+        </button>
 
-        {displayedRecipes.length === 0 ? (
-          <div className="bg-white rounded-[18px] p-6 text-center border border-[#E8EFE3] space-y-2">
-            <p className="text-[13px] text-[#8A9185]">没有找到符合当前筛选条件的菜谱</p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setAppliedFilter(DEFAULT_RECIPE_FILTER);
-              }}
-              className="px-3.5 py-1.5 rounded-full bg-[#E8EFE3] text-[#42483F] text-[12px] font-semibold cursor-pointer"
-            >
-              重置全部条件
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-2.5">
-            {displayedRecipes.map((recipe) => {
-              const isRecent = recentCookedIds.includes(recipe.id);
-              return renderGridCard(recipe, isRecent ? '常做' : undefined);
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 下方区域：根据你冰箱里的食材推荐 */}
-      <section className="space-y-2.5 pt-1">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Refrigerator className="w-4 h-4 text-[#91A982]" />
-            <h2 className="text-[15.5px] font-bold text-[#42483F]">
-              根据你冰箱里的食材推荐
-            </h2>
-          </div>
-          <span className="text-[11px] text-[#5B7350] bg-[#E8EFE3] px-2 py-0.5 rounded-full font-medium">
-            库存 {pantry.length} 种
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'fridge'}
+          onClick={() => setActiveTab('fridge')}
+          className={`py-2 px-2 rounded-xl text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            activeTab === 'fridge'
+              ? 'bg-white text-[#42483F] shadow-xs'
+              : 'text-[#687063] hover:text-[#42483F]'
+          }`}
+        >
+          <Refrigerator
+            className={`w-3.5 h-3.5 ${activeTab === 'fridge' ? 'text-[#91A982]' : 'text-[#8A9185]'}`}
+          />
+          <span>根据已有食材推荐</span>
+          <span className="text-[10.5px] text-[#8A9185] tabular-nums">
+            ({fridgeRecommendations.length})
           </span>
-        </div>
+        </button>
+      </div>
 
-        {fridgeRecommendations.length === 0 ? (
-          <div className="bg-white rounded-[18px] p-5 text-center border border-[#E8EFE3] text-[12px] text-[#8A9185]">
-            冰箱里暂无可匹配食谱的食材，去「食材」页录入一些鲜蔬或肉蛋吧～
+      {/* 标签一：全部食谱（3列网格，按最近常做优先） */}
+      {activeTab === 'all' && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Flame className="w-4 h-4 text-[#E99A68]" />
+              <h2 className="text-[15.5px] font-bold text-[#42483F]">全部食谱</h2>
+            </div>
+            <span className="text-[11px] text-[#8A9185]">
+              {appliedFilter.sortBy === '不限' ? '最近常做优先' : appliedFilter.sortBy} · {displayedRecipes.length} 道
+            </span>
           </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-2.5">
-            {fridgeRecommendations.map(({ recipe, matchedNames }) =>
-              renderGridCard(
-                recipe,
-                `有${matchedNames[0]}`,
-                matchedNames.length > 1
-                  ? `含 ${matchedNames.slice(0, 2).join('、')}`
-                  : `匹配冰箱 ${matchedNames[0]}`
-              )
-            )}
+
+          {displayedRecipes.length === 0 ? (
+            <div className="bg-white rounded-[18px] p-6 text-center border border-[#E8EFE3] space-y-2">
+              <p className="text-[13px] text-[#8A9185]">没有找到符合当前筛选条件的菜谱</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setAppliedFilter(DEFAULT_RECIPE_FILTER);
+                }}
+                className="px-3.5 py-1.5 rounded-full bg-[#E8EFE3] text-[#42483F] text-[12px] font-semibold cursor-pointer"
+              >
+                重置全部条件
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2.5">
+              {displayedRecipes.map((recipe) => {
+                const isRecent = recentCookedIds.includes(recipe.id);
+                return renderGridCard(recipe, isRecent ? '常做' : undefined);
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 标签二：根据已有食材推荐 */}
+      {activeTab === 'fridge' && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Refrigerator className="w-4 h-4 text-[#91A982]" />
+              <h2 className="text-[15.5px] font-bold text-[#42483F]">
+                根据已有食材推荐
+              </h2>
+            </div>
+            <span className="text-[11px] text-[#5B7350] bg-[#E8EFE3] px-2 py-0.5 rounded-full font-medium">
+              冰箱库存 {pantry.length} 种
+            </span>
           </div>
-        )}
-      </section>
+
+          {fridgeRecommendations.length === 0 ? (
+            <div className="bg-white rounded-[18px] p-6 text-center border border-[#E8EFE3] space-y-2 text-[12.5px] text-[#8A9185]">
+              <p>
+                {query || activeFilterCount > 0
+                  ? '当前搜索或筛选条件下暂无冰箱库存匹配的食谱'
+                  : '冰箱里暂无可匹配食谱的食材，去「食材」页录入一些鲜蔬或肉蛋吧～'}
+              </p>
+              {(query || activeFilterCount > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setAppliedFilter(DEFAULT_RECIPE_FILTER);
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-[#E8EFE3] text-[#42483F] text-[12px] font-semibold cursor-pointer"
+                >
+                  重置全部条件
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2.5">
+              {fridgeRecommendations.map(({ recipe, matchedNames }) =>
+                renderGridCard(
+                  recipe,
+                  `有${matchedNames[0]}`,
+                  matchedNames.length > 1
+                    ? `含 ${matchedNames.slice(0, 2).join('、')}`
+                    : `匹配冰箱 ${matchedNames[0]}`
+                )
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 3-2 食谱筛选弹窗面板 */}
       <AnimatePresence>

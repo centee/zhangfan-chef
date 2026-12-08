@@ -258,6 +258,11 @@ export const FloatingVegetableBasket: React.FC<FloatingVegetableBasketProps> = (
         <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#E99A68] text-white text-[10.5px] font-bold flex items-center justify-center shadow-sm tabular-nums pointer-events-none">
           {basketCount}
         </span>
+        {isHoveringDrop && (
+          <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#5B7350] text-white text-[10px] font-semibold whitespace-nowrap shadow-sm pointer-events-none">
+            松手加入
+          </span>
+        )}
       </div>
     </motion.button>
   );

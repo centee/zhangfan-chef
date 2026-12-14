@@ -1,8 +1,14 @@
 import type {
+  BrowsingHistoryItem,
+  CartItem,
   CommunityPost,
+  DraftWorkItem,
+  FriendProfile,
   MarketProduct,
+  OrderRecord,
   PantryIngredient,
   ShowcaseProduct,
+  UserPreferences,
 } from '../types/kitchen';
 import { FOOD_IMAGES } from './kitchenData';
 
@@ -177,6 +183,169 @@ export const INITIAL_SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     stock: 99,
     onSale: true,
     image: FOOD_IMAGES.pearDrink,
+  },
+];
+
+export const INITIAL_USER_PREFERENCES: UserPreferences = {
+  preferredFlavors: ['清淡', '酸甜'],
+  dietaryRestrictions: ['少油', '不吃香菜'],
+  dailyReminder: true,
+  expiryAlert: true,
+};
+
+export const INITIAL_FRIENDS: FriendProfile[] = [
+  {
+    id: 'fr-1',
+    nickname: '橘子汽水',
+    kitchenId: 'ZD-204811',
+    city: '北京',
+    bio: '热爱烤箱与秋日炖煮，周末常分享家庭烘焙。',
+    specialty: '秋日烤南瓜、贝果烘焙',
+    status: 'friend',
+  },
+  {
+    id: 'fr-2',
+    nickname: '小禾同学',
+    kitchenId: 'ZD-385920',
+    city: '杭州',
+    bio: '江南时令饮品爱好者，喜欢煮茶与慢炖汤羹。',
+    specialty: '秋梨桂花茶、桂花糖藕',
+    status: 'requested',
+  },
+  {
+    id: 'fr-3',
+    nickname: '周末慢煮',
+    kitchenId: 'ZD-512039',
+    city: '成都',
+    bio: '下班 15 分钟快手菜研究者，欢迎一起交流锅气秘诀。',
+    specialty: '香菇小白菜、川香家常菜',
+    status: 'none',
+  },
+  {
+    id: 'fr-4',
+    nickname: '苏苏烘焙',
+    kitchenId: 'ZD-669104',
+    city: '上海',
+    bio: '低糖果塔和下午茶研发中，每周更新配方卡。',
+    specialty: '无花果乳酪挞、开心果慕斯',
+    status: 'none',
+  },
+];
+
+export const INITIAL_DRAFTS: DraftWorkItem[] = [
+  {
+    id: 'draft-1',
+    mode: 'work',
+    title: '脆皮蜜烤板栗南瓜试做笔记',
+    content: '今天试着把贝贝南瓜提前蒸 5 分钟再进烤箱，表面更酥、里面更绵甜，等拍完成品图就发出来！',
+    topicTag: '#秋日烤南瓜',
+    mediaType: 'image',
+    image: FOOD_IMAGES.contestBanner,
+    updatedAt: '今天 18:20',
+  },
+  {
+    id: 'draft-2',
+    mode: 'checkin',
+    title: '温炖冰糖雪梨桂花露',
+    content: '换季嗓子有点干，加了两朵干桂花和小块老冰糖，清润好喝。',
+    topicTag: '#每日饮食打卡',
+    mediaType: 'image',
+    image: FOOD_IMAGES.pearDrink,
+    updatedAt: '昨天 21:05',
+  },
+];
+
+export const INITIAL_BROWSING_HISTORY: BrowsingHistoryItem[] = [
+  {
+    id: 'hist-1',
+    targetType: 'recipe',
+    targetId: 'tomato-scrambled-eggs',
+    title: '金汤番茄滑蛋盖饭',
+    subtitle: '食谱 · 12 分钟 · 新手友好',
+    image: FOOD_IMAGES.contestBanner,
+    viewedAt: '15 分钟前',
+  },
+  {
+    id: 'hist-2',
+    targetType: 'post',
+    targetId: 'post2',
+    title: '自制秋梨桂花茶，冰块叮当响太解压了',
+    subtitle: '社区笔记 · 小禾同学',
+    image: FOOD_IMAGES.pearDrink,
+    viewedAt: '1 小时前',
+  },
+  {
+    id: 'hist-3',
+    targetType: 'recipe',
+    targetId: 'sugar-roasted-chestnuts',
+    title: '空气炸锅糖炒栗子',
+    subtitle: '食谱 · 20 分钟 · 香甜粉糯',
+    image: FOOD_IMAGES.roastedChestnuts,
+    viewedAt: '昨天',
+  },
+];
+
+export const INITIAL_CART_ITEMS: CartItem[] = [
+  {
+    id: 'cart-1',
+    sourceType: 'market',
+    productId: 'mk-1',
+    title: '现摘迁西油栗（500g 已划口）',
+    seller: '燕山板栗小铺',
+    unit: '500g/袋',
+    price: 19.8,
+    quantity: 1,
+    selected: true,
+    image: FOOD_IMAGES.roastedChestnuts,
+  },
+  {
+    id: 'cart-2',
+    sourceType: 'market',
+    productId: 'mk-3',
+    title: '手作金桂秋梨蜜酿（玻璃瓶装）',
+    seller: '阿茶厨房',
+    unit: '280g/瓶',
+    price: 26,
+    quantity: 1,
+    selected: true,
+    image: FOOD_IMAGES.pearDrink,
+  },
+];
+
+export const INITIAL_ORDERS: OrderRecord[] = [
+  {
+    id: 'ORD-2026121401',
+    items: [
+      {
+        productId: 'mk-2',
+        title: '自然熟沙瓤红番茄（4 枚装）',
+        seller: '京郊小农庄',
+        unit: '约700g',
+        price: 12.5,
+        quantity: 2,
+        image: FOOD_IMAGES.contestBanner,
+      },
+    ],
+    totalPrice: 25,
+    status: '运输中',
+    createdAt: '今天 10:15',
+  },
+  {
+    id: 'ORD-2026121208',
+    items: [
+      {
+        productId: 'mk-4',
+        title: '无花果开心果乳酪挞详细配方课',
+        seller: '苏苏烘焙',
+        unit: '图文+视频卡',
+        price: 6.9,
+        quantity: 1,
+        image: FOOD_IMAGES.figTart,
+      },
+    ],
+    totalPrice: 6.9,
+    status: '已完成',
+    createdAt: '2 天前',
   },
 ];
 

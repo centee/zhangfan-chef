@@ -19,13 +19,21 @@ import {
 } from './data/scene1Data';
 import { INITIAL_CHECK_INS } from './data/scene3Data';
 import {
+  INITIAL_BROWSING_HISTORY,
+  INITIAL_CART_ITEMS,
+  INITIAL_DRAFTS,
+  INITIAL_FRIENDS,
   INITIAL_MARKET_PRODUCTS,
+  INITIAL_ORDERS,
   INITIAL_SHOWCASE_PRODUCTS,
+  INITIAL_USER_PREFERENCES,
   SCENE4_COMMUNITY_POSTS,
   generateSimulatedChefReply,
 } from './data/scene4Data';
 import type {
   AssistantForm,
+  BrowsingHistoryItem,
+  CartItem,
   ChallengeItem,
   ChatMessage,
   CityNode,
@@ -33,9 +41,13 @@ import type {
   CommunityMediaItem,
   CommunityPost,
   CreativeRecipeItem,
+  DraftWorkItem,
+  FriendProfile,
   MarketProduct,
   MoodId,
   NotificationItem,
+  OrderRecord,
+  OrderStatus,
   PantryIngredient,
   PostVisibility,
   Recipe,
@@ -45,6 +57,8 @@ import type {
   SceneRoute,
   ShowcaseProduct,
   TabKey,
+  UserPreferences,
+  UserProfileInfo,
 } from './types/kitchen';
 import {
   loadRecentCities,
@@ -78,6 +92,7 @@ import {
   MerchantRecipeUploadPage,
   type MerchantRecipeUploadPayload,
 } from './components/scene1/MerchantRecipeUploadPage';
+import { RegionalDishDetailPage } from './components/scene1/RegionalDishDetailPage';
 import { WhereToEatPage } from './components/scene1/WhereToEatPage';
 import { IngredientsHubPage } from './components/scene2/IngredientsHubPage';
 import { CookingLabPage } from './components/scene2/CookingLabPage';
@@ -85,7 +100,15 @@ import { RecipesHubPage } from './components/scene3/RecipesHubPage';
 import { RecipeLearningPage } from './components/scene3/RecipeLearningPage';
 import { CommunityHubPage } from './components/scene4/CommunityHubPage';
 import { CommunityPostDetailPage } from './components/scene4/CommunityPostDetailPage';
+import { MarketPage } from './components/scene4/MarketPage';
+import { ProfileCheckInComposePage } from './components/scene4/ProfileCheckInComposePage';
+import { ProfileEditPage } from './components/scene4/ProfileEditPage';
 import { ProfileHubPage } from './components/scene4/ProfileHubPage';
+import {
+  ProfileMenuPage,
+  type AppSettingsState,
+} from './components/scene4/ProfileMenuPage';
+import { ProfileShowcasePage } from './components/scene4/ProfileShowcasePage';
 
 export default function App() {
   const phoneFrameRef = useRef<HTMLDivElement | null>(null);
@@ -116,10 +139,11 @@ export default function App() {
   const [dailyChallengeFeedback, setDailyChallengeFeedback] = useState<string | null>(null);
   const [whatToEatFilter, setWhatToEatFilter] = useState<WhatToEatFilter>('all');
   const [merchantUploadFeedback, setMerchantUploadFeedback] = useState<string | null>(null);
+  const [purchasedMarketIds, setPurchasedMarketIds] = useState<string[]>([]);
 
   // Floating AI Assistant state (persists form, position, and chat history)
   const [assistantForm, setAssistantForm] = useState<AssistantForm>('hat');
-  const [isChatOpen, setIsChatOpen] = useState(false);
+  const isChatOpen = sceneRoute.type === 'ai-chat';
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
@@ -193,11 +217,33 @@ export default function App() {
   });
   const [marketProducts] = useState<MarketProduct[]>(INITIAL_MARKET_PRODUCTS);
   const [showcaseItems, setShowcaseItems] = useState<ShowcaseProduct[]>(INITIAL_SHOWCASE_PRODUCTS);
+  const [profileInfo, setProfileInfo] = useState<UserProfileInfo>({
+    nickname: '小厨 · 掌饭生活家',
+    bio: '把一日三餐煮出温柔烟火气',
+    kitchenId: 'ZD-123456',
+  });
+  const [userPreferences, setUserPreferences] = useState<UserPreferences>(
+    INITIAL_USER_PREFERENCES
+  );
+  const [friendsList, setFriendsList] = useState<FriendProfile[]>(INITIAL_FRIENDS);
+  const [drafts, setDrafts] = useState<DraftWorkItem[]>(INITIAL_DRAFTS);
+  const [browsingHistory, setBrowsingHistory] = useState<BrowsingHistoryItem[]>(
+    INITIAL_BROWSING_HISTORY
+  );
+  const [cartItems, setCartItems] = useState<CartItem[]>(INITIAL_CART_ITEMS);
+  const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  const [hasAgreedGuidelines, setHasAgreedGuidelines] = useState(false);
+  const [appSettings, setAppSettings] = useState<AppSettingsState>({
+    interactionAlert: true,
+    logisticsAlert: true,
+    defaultPrivateWork: false,
+    autoRecordHistory: true,
+  });
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const publicCommunityPosts = communityPosts.filter((p) => p.visibility !== 'private');
   const activeDetailPost = communityPosts.find((p) => p.id === activePostDetailId) ?? null;
-  const allKnownRecipes = [...extraRecipes, ...RECIPES];
+  const allKnownRecipes = useMemo(() => [...extraRecipes, ...RECIPES], [extraRecipes]);
   const activeRecipe =
     customActiveRecipe ?? allKnownRecipes.find((r) => r.id === activeRecipeId) ?? null;
   const activeMoodObj = MOOD_OPTIONS.find((m) => m.id === selectedMood) ?? null;
@@ -210,10 +256,14 @@ export default function App() {
         return `mood:${route.mood}`;
       case 'creative':
         return `creative:${route.category}`;
+      case 'dish-detail':
+        return `dish:${route.dishId}`;
       case 'where-to-eat':
         return `where:${route.dishId}`;
       case 'recipe-learning':
         return `learning:${route.recipeId}`;
+      case 'profile-menu':
+        return `profile-menu:${route.menuKey}`;
       default:
         return route.type;
     }
@@ -240,6 +290,7 @@ export default function App() {
     setCitySelection(nextSelection);
     saveSelectedCitySelection(nextSelection);
     setRecentCities((prev) => recordRecentCity(prev, cityNode));
+    setMerchantUploadFeedback(null);
     if (sceneRoute.type === 'city-picker') {
       navigateTo(sceneRoute.returnRoute);
     }
@@ -317,8 +368,16 @@ export default function App() {
     }, 420);
   };
 
+  const openChefChat = () => {
+    if (sceneRoute.type === 'ai-chat') return;
+    setActiveRecipeId(null);
+    setCustomActiveRecipe(null);
+    setIsNotificationsOpen(false);
+    navigateTo({ type: 'ai-chat', returnRoute: sceneRoute });
+  };
+
   const handleAskChefWithPrompt = (prompt: string) => {
-    setIsChatOpen(true);
+    openChefChat();
     handleSendChatMessage(prompt);
   };
 
@@ -330,10 +389,101 @@ export default function App() {
     );
   };
 
+  const recordBrowsingHistory = (
+    entry: Omit<BrowsingHistoryItem, 'id' | 'viewedAt'>
+  ) => {
+    if (!appSettings.autoRecordHistory) return;
+    setBrowsingHistory((prev) => {
+      const filtered = prev.filter(
+        (item) =>
+          !(item.targetType === entry.targetType && item.targetId === entry.targetId)
+      );
+      return [
+        {
+          ...entry,
+          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          viewedAt: '刚刚',
+        },
+        ...filtered,
+      ].slice(0, 30);
+    });
+  };
+
+  const openPostDetail = (postId: string) => {
+    const target = communityPosts.find((p) => p.id === postId);
+    if (target) {
+      recordBrowsingHistory({
+        targetType: 'post',
+        targetId: target.id,
+        title: target.title,
+        subtitle: `社区笔记 · ${target.user}`,
+        image: target.mediaItems?.[0]?.url ?? target.image,
+      });
+    }
+    setActivePostDetailId(postId);
+  };
+
+  const handleAddCommunityPost = (draft: {
+    title: string;
+    content: string;
+    topicTag: string;
+    mediaType: 'image' | 'video';
+    mediaItems?: CommunityMediaItem[];
+    image: string;
+    challengeId?: string;
+  }) => {
+    if (draft.mediaItems) {
+      for (const item of draft.mediaItems) {
+        if (item.url.startsWith('blob:')) {
+          submittedMediaUrlsRef.current.add(item.url);
+        }
+      }
+    } else if (draft.image.startsWith('blob:')) {
+      submittedMediaUrlsRef.current.add(draft.image);
+    }
+
+    setCommunityPosts((prev) => [
+      {
+        id: `post-${Date.now()}`,
+        user: profileInfo.nickname,
+        city: cityInfo.city,
+        timeAgo: '刚刚',
+        moodLabel: activeMoodObj?.label ?? '开心',
+        topicTag: draft.topicTag,
+        mediaType: draft.mediaType,
+        mediaItems: draft.mediaItems,
+        challengeId: draft.challengeId,
+        isFollowedAuthor: true,
+        isMyWork: true,
+        visibility: appSettings.defaultPrivateWork ? 'private' : 'public',
+        title: draft.title,
+        content: draft.content,
+        image: draft.image,
+        likes: 1,
+        comments: 0,
+        commentsList: [],
+      },
+      ...prev,
+    ]);
+
+    if (draft.challengeId) {
+      setJoinedChallengeIds((prev) =>
+        prev.includes(draft.challengeId!) ? prev : [...prev, draft.challengeId!]
+      );
+    }
+  };
+
   const openRecipeLearning = (recipe: Recipe, returnTo: SceneRoute = sceneRoute) => {
     if (!allKnownRecipes.some((r) => r.id === recipe.id)) {
       setExtraRecipes((prev) => [recipe, ...prev]);
     }
+    recordBrowsingHistory({
+      targetType: 'recipe',
+      targetId: recipe.id,
+      title: recipe.title,
+      subtitle: `食谱 · ${recipe.duration} · ${recipe.difficulty}`,
+      image: recipe.image || FOOD_IMAGES.contestBanner,
+    });
     setIsCookingLandscape(false);
     setLearningBackRoute(returnTo);
     navigateTo({ type: 'recipe-learning', recipeId: recipe.id });
@@ -371,6 +521,27 @@ export default function App() {
               ],
             }
           : p
+      )
+    );
+  };
+
+  const handleAddDishComment = (dishId: string, text: string) => {
+    setRegionalDishes((prev) =>
+      prev.map((d) =>
+        d.id === dishId
+          ? {
+              ...d,
+              commentsList: [
+                ...(d.commentsList ?? []),
+                {
+                  id: `cm-dish-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  author: '掌饭生活家',
+                  text,
+                  timeAgo: '刚刚',
+                },
+              ],
+            }
+          : d
       )
     );
   };
@@ -572,92 +743,118 @@ export default function App() {
     const dishId = `reg-merchant-${now}-${randSuffix}`;
     const recipeId = `recipe-merchant-${now}-${randSuffix}`;
 
-    const gallery: CommunityMediaItem[] = [
+    const dishMediaGallery: CommunityMediaItem[] = [
       ...(payload.video ? [payload.video] : []),
       ...payload.images,
     ];
+    const recipeMediaGallery: CommunityMediaItem[] = payload.includeRecipe
+      ? [
+          ...(payload.recipeVideo ? [payload.recipeVideo] : []),
+          ...payload.recipeImages,
+        ]
+      : [];
 
-    for (const item of gallery) {
+    for (const item of [...dishMediaGallery, ...recipeMediaGallery]) {
       if (item.url.startsWith('blob:')) {
         submittedMediaUrlsRef.current.add(item.url);
       }
     }
 
     const coverImage = payload.images[0]?.url ?? '';
-    const hasVideo = Boolean(payload.video);
+    const hasDishVideo = Boolean(payload.video);
+    const coordLabel = `定位坐标：纬度 ${payload.locationCoords.lat.toFixed(4)}，经度 ${payload.locationCoords.lng.toFixed(4)}`;
 
-    const newRecipe: Recipe = {
-      id: recipeId,
-      title: payload.dishTitle,
-      subtitle: `${payload.targetCity} · ${payload.merchantName}｜${payload.recommendationReason}`,
-      category: 'dishes',
-      categoryLabel: `${payload.targetCity}商家菜谱`,
-      duration: '25 分钟',
-      durationMinutes: 25,
-      difficulty: '家常推荐',
-      difficultyTier: '中等',
-      cookingMethod: '炒菜',
-      audienceTags: ['独居人', '老人'],
-      flavor: '咸鲜',
-      likes: 1,
-      favorites: 1,
-      videoDurationSec: hasVideo ? 90 : undefined,
-      calories: '320 kcal',
-      image: coverImage || FOOD_IMAGES.contestBanner,
-      mediaType: hasVideo ? 'video' : 'image',
-      videoUrl: payload.video?.url,
-      mediaGallery: gallery,
-      merchantName: payload.merchantName,
-      city: payload.targetCity,
-      isLocalDemo: true,
-      ingredients: payload.ingredients,
-      steps: payload.steps,
-      chefTip: `${payload.description}（推荐特色：${payload.recommendationReason}）`,
-    };
+    if (payload.includeRecipe) {
+      const hasRecipeVideo = Boolean(payload.recipeVideo || payload.video);
+      const recipeCover =
+        payload.recipeImages[0]?.url ?? (coverImage || FOOD_IMAGES.contestBanner);
+      const newRecipe: Recipe = {
+        id: recipeId,
+        title: payload.dishTitle,
+        subtitle: `${payload.targetCity} · ${payload.merchantName}`,
+        category: 'dishes',
+        categoryLabel: `${payload.targetCity}商家菜谱`,
+        duration: '25 分钟',
+        durationMinutes: 25,
+        difficulty: '家常推荐',
+        difficultyTier: '中等',
+        cookingMethod: '炒菜',
+        audienceTags: ['独居人', '老人'],
+        flavor: '咸鲜',
+        likes: 1,
+        favorites: 1,
+        videoDurationSec: hasRecipeVideo ? 90 : undefined,
+        calories: '320 kcal',
+        image: recipeCover,
+        mediaType: hasRecipeVideo ? 'video' : 'image',
+        videoUrl: payload.recipeVideo?.url ?? payload.video?.url,
+        mediaGallery: dishMediaGallery,
+        recipeMediaGallery,
+        merchantName: payload.merchantName,
+        city: payload.targetCity,
+        hasRecipe: true,
+        locationCoords: payload.locationCoords,
+        isLocalDemo: true,
+        ingredients: payload.ingredients,
+        steps: payload.steps,
+        chefTip:
+          payload.recipeNotes ||
+          `${payload.targetCity}「${payload.merchantName}」分享的特色制作方法。`,
+      };
+      setExtraRecipes((prev) => [newRecipe, ...prev]);
+    }
 
     const newRegionalDish: RegionalDishItem = {
       id: dishId,
       city: payload.targetCity,
       title: payload.dishTitle,
-      subtitle: payload.description,
+      subtitle: `${payload.merchantName} 门店推荐`,
       recommenderType: 'merchant',
       recommenderName: payload.merchantName,
       merchant: payload.merchantName,
-      recommendationReason: payload.recommendationReason,
-      ingredients: payload.ingredients,
-      steps: payload.steps,
+      hasRecipe: payload.includeRecipe,
+      locationCoords: payload.locationCoords,
+      ingredients: payload.includeRecipe ? payload.ingredients : undefined,
+      steps: payload.includeRecipe ? payload.steps : undefined,
+      recipeNotes: payload.includeRecipe ? payload.recipeNotes : undefined,
+      recipeMediaGallery: payload.includeRecipe ? recipeMediaGallery : undefined,
       image: coverImage,
-      mediaType: hasVideo ? 'video' : 'image',
+      mediaType: hasDishVideo ? 'video' : 'image',
       videoUrl: payload.video?.url,
-      mediaGallery: gallery,
+      mediaGallery: dishMediaGallery,
       isLocalDemo: true,
       likes: 1,
       favorites: 1,
       comments: 0,
-      canCookAtHome: true,
-      linkedRecipeId: recipeId,
+      commentsList: [],
+      canCookAtHome: payload.includeRecipe,
+      linkedRecipeId: payload.includeRecipe ? recipeId : undefined,
       restaurants: [
         {
           id: `rest-merchant-${now}-${randSuffix}`,
           name: payload.merchantName,
-          branch: `${payload.targetCity}店`,
-          distanceKm: '1.2 km',
+          branch: '定位门店',
+          distanceKm: '定位坐标已绑定',
           rating: 4.9,
-          address:
-            payload.storeAddress || `${payload.targetCity}本地美食街区（商家上传）`,
-          avgPrice: payload.avgPrice || '¥58/人',
-          openHours: '10:30 - 21:30',
+          address: coordLabel,
+          avgPrice: '到店详询',
+          openHours: '以门店营业时间为准',
+          mockLatLng: payload.locationCoords,
+          isMockData: false,
         },
       ],
     };
 
-    setExtraRecipes((prev) => [newRecipe, ...prev]);
     setRegionalDishes((prev) => [newRegionalDish, ...prev]);
-    setMerchantUploadFeedback(
-      payload.targetCity === cityInfo.city
-        ? `商家菜谱「${payload.dishTitle}」已发布到「${payload.targetCity}」本地推荐并同步至食谱广场（本地图片/视频仅当前会话有效）。`
-        : `商家菜谱「${payload.dishTitle}」已发布至「${payload.targetCity}」与食谱广场；当前展示城市为「${cityInfo.city}」，切换城市至「${payload.targetCity}」即可查看。`
-    );
+    if (payload.includeRecipe) {
+      setMerchantUploadFeedback(
+        `已发布「${payload.dishTitle}」及制作方法到「${payload.targetCity}」推荐列表，并同步至食谱广场！`
+      );
+    } else {
+      setMerchantUploadFeedback(
+        `已发布「${payload.dishTitle}」（${payload.merchantName}）到「${payload.targetCity}」推荐列表；未勾选制作方法，未同步至食谱广场。`
+      );
+    }
   };
 
   const activeTab: TabKey = sceneRoute.type === 'tab' ? sceneRoute.tab : 'home';
@@ -668,18 +865,57 @@ export default function App() {
     sceneRoute.type === 'challenge-checkin' ||
     sceneRoute.type === 'city-picker' ||
     sceneRoute.type === 'merchant-upload' ||
-    sceneRoute.type === 'ai-chat';
+    sceneRoute.type === 'dish-detail' ||
+    sceneRoute.type === 'profile-edit' ||
+    sceneRoute.type === 'profile-showcase' ||
+    sceneRoute.type === 'profile-menu' ||
+    sceneRoute.type === 'profile-checkin-compose' ||
+    sceneRoute.type === 'ai-chat' ||
+    sceneRoute.type === 'cooking-lab';
   const isLandscapeFrame = sceneRoute.type === 'cooking-lab' && isCookingLandscape;
+
+  const dishDetailDish =
+    sceneRoute.type === 'dish-detail'
+      ? regionalDishes.find((d) => d.id === sceneRoute.dishId) ?? regionalDishes[0]
+      : null;
 
   const whereToEatDish =
     sceneRoute.type === 'where-to-eat'
       ? regionalDishes.find((d) => d.id === sceneRoute.dishId) ?? regionalDishes[0]
       : null;
 
-  const learningRecipe =
-    sceneRoute.type === 'recipe-learning'
-      ? allKnownRecipes.find((r) => r.id === sceneRoute.recipeId) ?? RECIPES[0]
-      : null;
+  const learningRecipe: Recipe | null = useMemo(() => {
+    if (sceneRoute.type !== 'recipe-learning') return null;
+    if (sceneRoute.noRecipeDishId) {
+      const dish = regionalDishes.find((d) => d.id === sceneRoute.noRecipeDishId);
+      if (dish) {
+        const primaryStore = dish.restaurants[0];
+        return {
+          id: sceneRoute.recipeId,
+          title: dish.title,
+          subtitle: dish.subtitle,
+          category: 'regional',
+          categoryLabel: `${dish.city}门店推荐`,
+          duration: '--',
+          difficulty: '--',
+          calories: '--',
+          image: dish.image || '',
+          mediaType: dish.mediaType,
+          videoUrl: dish.videoUrl,
+          mediaGallery: dish.mediaGallery,
+          merchantName: dish.merchant || primaryStore?.name || dish.recommenderName,
+          city: dish.city,
+          hasRecipe: false,
+          locationCoords: dish.locationCoords || primaryStore?.mockLatLng,
+          isLocalDemo: dish.isLocalDemo,
+          ingredients: [],
+          steps: [],
+          chefTip: '',
+        };
+      }
+    }
+    return allKnownRecipes.find((r) => r.id === sceneRoute.recipeId) ?? RECIPES[0];
+  }, [sceneRoute, regionalDishes, allKnownRecipes]);
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#EAEFE6] flex items-center justify-center sm:py-4 sm:px-4">
@@ -709,16 +945,40 @@ export default function App() {
           </div>
         </div>
 
-        {/* Scrollable main page area (Community and CityPicker use internal independent scroll) */}
+        {/* Scrollable main page area (Community, CityPicker, DishDetail and Market use internal independent scroll) */}
         <main
           ref={mainScrollRef}
           className={
             (sceneRoute.type === 'tab' && sceneRoute.tab === 'community') ||
-            sceneRoute.type === 'city-picker'
+            sceneRoute.type === 'city-picker' ||
+            sceneRoute.type === 'dish-detail' ||
+            sceneRoute.type === 'market' ||
+            sceneRoute.type === 'profile-edit' ||
+            sceneRoute.type === 'profile-showcase' ||
+            sceneRoute.type === 'profile-menu' ||
+            sceneRoute.type === 'profile-checkin-compose' ||
+            sceneRoute.type === 'ai-chat' ||
+            sceneRoute.type === 'cooking-lab'
               ? 'flex-1 overflow-hidden flex flex-col'
               : 'flex-1 overflow-y-auto no-scrollbar'
           }
         >
+          {sceneRoute.type === 'ai-chat' && (
+            <ChefChatPanel
+              form={assistantForm}
+              messages={chatMessages}
+              isLoading={isChatLoading}
+              city={cityInfo.city}
+              weather={`${cityInfo.weather} ${cityInfo.temp}`}
+              moodLabel={activeMoodObj?.label ?? null}
+              onClose={() => navigateTo(sceneRoute.returnRoute)}
+              onToggleForm={() =>
+                setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
+              }
+              onSendMessage={handleSendChatMessage}
+            />
+          )}
+
           {sceneRoute.type === 'city-picker' && (
             <CityPickerPage
               currentCity={cityInfo.city}
@@ -811,7 +1071,7 @@ export default function App() {
                   returnRoute: sceneRoute,
                 });
               }}
-              onOpenPostDetail={(postId) => setActivePostDetailId(postId)}
+              onOpenPostDetail={openPostDetail}
             />
           )}
 
@@ -896,6 +1156,30 @@ export default function App() {
                   returnRoute: sceneRoute,
                 });
               }}
+              onOpenDishDetail={(dishId) =>
+                navigateTo({
+                  type: 'dish-detail',
+                  dishId,
+                  returnRoute: sceneRoute,
+                })
+              }
+              onLearnDishRecipe={(dish) => {
+                const dishHasRecipe =
+                  dish.hasRecipe !== undefined
+                    ? dish.hasRecipe
+                    : Boolean(dish.canCookAtHome && dish.linkedRecipeId);
+                setIsCookingLandscape(false);
+                setLearningBackRoute(sceneRoute);
+                if (dishHasRecipe && dish.linkedRecipeId) {
+                  navigateTo({ type: 'recipe-learning', recipeId: dish.linkedRecipeId });
+                } else {
+                  navigateTo({
+                    type: 'recipe-learning',
+                    recipeId: `no-recipe-${dish.id}`,
+                    noRecipeDishId: dish.id,
+                  });
+                }
+              }}
               onToggleLike={(id) => toggleIdInList(setLikedRegionalIds, id)}
               onToggleFavorite={(id) => toggleIdInList(setFavoritedRegionalIds, id)}
               onCookAtHome={(recipeId) => {
@@ -903,19 +1187,29 @@ export default function App() {
                 setActiveRecipeId(recipeId);
               }}
               onWhereToEat={(dishId) => navigateTo({ type: 'where-to-eat', dishId })}
-              onAddRecommendDish={(dish) => setRegionalDishes((prev) => [dish, ...prev])}
             />
           )}
 
           {sceneRoute.type === 'merchant-upload' && (
             <MerchantRecipeUploadPage
               initialCity={sceneRoute.city}
-              initialProvinceName={citySelection.provinceName}
               onCancel={() => navigateTo(sceneRoute.returnRoute)}
               onSubmitMerchantRecipe={(payload) => {
                 handleCompleteMerchantUpload(payload);
                 navigateTo(sceneRoute.returnRoute);
               }}
+            />
+          )}
+
+          {sceneRoute.type === 'dish-detail' && dishDetailDish && (
+            <RegionalDishDetailPage
+              dish={dishDetailDish}
+              isLiked={likedRegionalIds.includes(dishDetailDish.id)}
+              isFavorited={favoritedRegionalIds.includes(dishDetailDish.id)}
+              onBack={() => navigateTo(sceneRoute.returnRoute)}
+              onToggleLike={(id) => toggleIdInList(setLikedRegionalIds, id)}
+              onToggleFavorite={(id) => toggleIdInList(setFavoritedRegionalIds, id)}
+              onAddComment={handleAddDishComment}
             />
           )}
 
@@ -927,6 +1221,13 @@ export default function App() {
               isFavorited={favoritedRegionalIds.includes(whereToEatDish.id)}
               onBack={() => navigateTo({ type: 'what-to-eat' })}
               onOpenCityPicker={openCityPicker}
+              onOpenDishDetail={(dishId) =>
+                navigateTo({
+                  type: 'dish-detail',
+                  dishId,
+                  returnRoute: sceneRoute,
+                })
+              }
               onToggleLike={(id) => toggleIdInList(setLikedRegionalIds, id)}
               onToggleFavorite={(id) => toggleIdInList(setFavoritedRegionalIds, id)}
               onAddRestaurant={handleAddRestaurant}
@@ -1019,7 +1320,6 @@ export default function App() {
               joinedChallengeIds={joinedChallengeIds}
               likedPostIds={likedPostIds}
               isPostDetailOpen={activeDetailPost !== null}
-              marketProducts={marketProducts}
               activeFeedTab={communityFeedTab}
               onFeedTabChange={setCommunityFeedTab}
               searchQuery={communityQuery}
@@ -1029,8 +1329,11 @@ export default function App() {
                 communityScrollTopRef.current = top;
               }}
               onOpenCityPicker={openCityPicker}
+              onOpenMarket={() =>
+                navigateTo({ type: 'market', returnRoute: sceneRoute })
+              }
               onToggleLikePost={(id) => toggleIdInList(setLikedPostIds, id)}
-              onOpenPostDetail={(postId) => setActivePostDetailId(postId)}
+              onOpenPostDetail={openPostDetail}
               onOpenChallenge={(challengeId) =>
                 navigateTo({
                   type: 'challenges',
@@ -1038,54 +1341,62 @@ export default function App() {
                   returnTab: 'community',
                 })
               }
-              onAddPost={(draft) => {
-                setCommunityPosts((prev) => [
-                  {
-                    id: `post-${Date.now()}`,
-                    user: '掌饭生活家',
-                    city: cityInfo.city,
-                    timeAgo: '刚刚',
-                    moodLabel: activeMoodObj?.label ?? '开心',
-                    topicTag: draft.topicTag,
-                    mediaType: draft.mediaType,
-                    mediaItems: draft.mediaItems,
-                    challengeId: draft.challengeId,
-                    isFollowedAuthor: true,
-                    isMyWork: true,
-                    visibility: 'public',
-                    title: draft.title,
-                    content: draft.content,
-                    image: draft.image,
-                    likes: 1,
-                    comments: 0,
-                    commentsList: [],
-                  },
-                  ...prev,
-                ]);
-                if (draft.challengeId) {
-                  setJoinedChallengeIds((prev) =>
-                    prev.includes(draft.challengeId!) ? prev : [...prev, draft.challengeId!]
-                  );
+              onAddPost={handleAddCommunityPost}
+            />
+          )}
+
+          {sceneRoute.type === 'market' && (
+            <MarketPage
+              products={marketProducts}
+              purchasedIds={purchasedMarketIds}
+              onBack={() => navigateTo(sceneRoute.returnRoute)}
+              onPurchaseItem={(product) => {
+                setPurchasedMarketIds((prev) =>
+                  prev.includes(product.id) ? prev : [...prev, product.id]
+                );
+                const newOrder: OrderRecord = {
+                  id: `ORD-${Date.now().toString().slice(-8)}`,
+                  items: [
+                    {
+                      productId: product.id,
+                      title: product.title,
+                      seller: product.seller,
+                      unit: product.unit,
+                      price: product.price,
+                      quantity: 1,
+                      image: product.image,
+                    },
+                  ],
+                  totalPrice: product.price,
+                  status: '待发货',
+                  createdAt: '刚刚',
+                };
+                setOrders((prev) => [newOrder, ...prev]);
+                if (appSettings.logisticsAlert) {
+                  setNotifications((prev) => [
+                    {
+                      id: `n-${Date.now()}`,
+                      category: '交易',
+                      title: `市集模拟下单成功：${product.title}`,
+                      desc: `已从「${product.seller}」购买 ${product.unit}，共计 ¥${product.price}（原型模拟交易）。`,
+                      time: '刚刚',
+                      unread: true,
+                    },
+                    ...prev,
+                  ]);
                 }
               }}
-              onPurchaseMarketItem={(product) =>
-                setNotifications((prev) => [
-                  {
-                    id: `n-${Date.now()}`,
-                    category: '交易',
-                    title: `市集模拟下单成功：${product.title}`,
-                    desc: `已从「${product.seller}」购买 ${product.unit}，共计 ¥${product.price}（原型模拟交易）。`,
-                    time: '刚刚',
-                    unread: true,
-                  },
-                  ...prev,
-                ])
-              }
             />
           )}
 
           {sceneRoute.type === 'tab' && sceneRoute.tab === 'profile' && (
             <ProfileHubPage
+              nickname={profileInfo.nickname}
+              bio={profileInfo.bio}
+              kitchenId={profileInfo.kitchenId}
+              avatarUrl={profileInfo.avatarUrl}
+              coverImage={profileInfo.coverImage}
+              followingCount={friendsList.filter((f) => f.status === 'friend').length}
               city={cityInfo.city}
               selectedMood={selectedMood}
               completedChallengeCount={completedChallengeSteps.length}
@@ -1094,6 +1405,8 @@ export default function App() {
               allRecipes={allKnownRecipes}
               creativeRecipes={creativeRecipes}
               challenges={challenges}
+              joinedChallengeIds={joinedChallengeIds}
+              isPostDetailOpen={activeDetailPost !== null}
               likedPostIds={likedPostIds}
               favoritedPostIds={favoritedPostIds}
               likedRecipeIds={likedRecipeIds}
@@ -1103,54 +1416,116 @@ export default function App() {
               likedChallengeIds={likedChallengeIds}
               favoritedChallengeIds={favoritedChallengeIds}
               checkIns={recipeCheckIns}
-              showcaseItems={showcaseItems}
               activeMainTab={profileMainTab}
               onMainTabChange={setProfileMainTab}
               onOpenCityPicker={openCityPicker}
               onToggleAssistantForm={() =>
                 setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
               }
+              onOpenEditProfile={() =>
+                navigateTo({ type: 'profile-edit', returnRoute: sceneRoute })
+              }
+              onOpenShowcase={() =>
+                navigateTo({ type: 'profile-showcase', returnRoute: sceneRoute })
+              }
+              onOpenDrawerPage={(menuKey) =>
+                navigateTo({ type: 'profile-menu', menuKey, returnRoute: sceneRoute })
+              }
               onOpenLearning={(recipe) =>
                 openRecipeLearning(recipe, { type: 'tab', tab: 'profile' })
               }
               onOpenChallengesPage={() => navigateTo({ type: 'challenges' })}
-              onPublishWork={(draft) =>
-                setCommunityPosts((prev) => [
-                  {
-                    id: `post-${Date.now()}`,
-                    user: '掌饭生活家',
-                    city: cityInfo.city,
-                    timeAgo: '刚刚',
-                    moodLabel: activeMoodObj?.label ?? '开心',
-                    topicTag: '#我的作品',
-                    mediaType: 'image',
-                    isFollowedAuthor: true,
-                    isMyWork: true,
-                    visibility: 'public',
-                    title: draft.title,
-                    content: draft.content,
-                    image: draft.image,
-                    likes: 1,
-                    comments: 0,
-                    commentsList: [],
-                  },
-                  ...prev,
-                ])
-              }
-              onAddManualCheckIn={(draft) =>
+              onAddPost={handleAddCommunityPost}
+              onOpenCheckInCompose={() => {
+                setProfileMainTab('checkin');
+                navigateTo({
+                  type: 'profile-checkin-compose',
+                  returnRoute: sceneRoute,
+                });
+              }}
+              onOpenPostDetail={openPostDetail}
+              onOpenDailyChallenge={() => {
+                setDailyChallengeFeedback(null);
+                navigateTo({ type: 'daily-challenge', returnTab: 'profile' });
+              }}
+            />
+          )}
+
+          {sceneRoute.type === 'profile-checkin-compose' && (
+            <ProfileCheckInComposePage
+              onCancel={() => navigateTo(sceneRoute.returnRoute)}
+              onSubmit={(draft) => {
+                const now = Date.now();
+                const timeLabel = new Date(now).toLocaleTimeString('zh-CN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                for (const item of draft.mediaItems) {
+                  if (item.url.startsWith('blob:')) {
+                    submittedMediaUrlsRef.current.add(item.url);
+                  }
+                }
+                const firstImage = draft.mediaItems.find((m) => m.type === 'image');
+                const coverUrl = firstImage?.url ?? draft.mediaItems[0]?.url ?? '';
+                const imageUrls = draft.mediaItems
+                  .filter((m) => m.type === 'image')
+                  .map((m) => m.url);
+
                 setRecipeCheckIns((prev) => [
                   {
-                    id: `chk-${Date.now()}`,
+                    id: `chk-${now}-${Math.random().toString(36).slice(2, 6)}`,
                     recipeId: 'tomato-scrambled-eggs',
                     recipeTitle: draft.title,
-                    dateStr: '刚刚',
+                    dateStr: `今天 ${timeLabel}`,
+                    createdAt: now,
                     note: draft.note,
-                    image: draft.image,
+                    moodLabel: draft.moodLabel,
+                    image: coverUrl,
+                    images: imageUrls.length > 0 ? imageUrls : undefined,
+                    mediaItems:
+                      draft.mediaItems.length > 0 ? draft.mediaItems : undefined,
+                    isLocalMedia: draft.mediaItems.length > 0,
                   },
                   ...prev,
-                ])
+                ]);
+                setProfileMainTab('checkin');
+                navigateTo(sceneRoute.returnRoute);
+              }}
+            />
+          )}
+
+          {sceneRoute.type === 'profile-edit' && (
+            <ProfileEditPage
+              profile={profileInfo}
+              city={cityInfo.city}
+              assistantForm={assistantForm}
+              onBack={() => navigateTo(sceneRoute.returnRoute)}
+              onToggleAssistantForm={() =>
+                setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
               }
-              onAddShowcaseItem={(item) => setShowcaseItems((prev) => [item, ...prev])}
+              onOpenCityPicker={openCityPicker}
+              onSaveProfile={(next) => {
+                if (next.avatarUrl?.startsWith('blob:')) {
+                  submittedMediaUrlsRef.current.add(next.avatarUrl);
+                }
+                if (next.coverImage?.startsWith('blob:')) {
+                  submittedMediaUrlsRef.current.add(next.coverImage);
+                }
+                setProfileInfo(next);
+              }}
+            />
+          )}
+
+          {sceneRoute.type === 'profile-showcase' && (
+            <ProfileShowcasePage
+              items={showcaseItems}
+              onBack={() => navigateTo(sceneRoute.returnRoute)}
+              onAddShowcaseItem={(item) => {
+                if (item.image.startsWith('blob:')) {
+                  submittedMediaUrlsRef.current.add(item.image);
+                }
+                setShowcaseItems((prev) => [item, ...prev]);
+              }}
               onToggleShowcaseOnSale={(id) =>
                 setShowcaseItems((prev) =>
                   prev.map((item) =>
@@ -1158,11 +1533,228 @@ export default function App() {
                   )
                 )
               }
-              onOpenPostDetail={(postId) => setActivePostDetailId(postId)}
-              onOpenDailyChallenge={() => {
-                setDailyChallengeFeedback(null);
-                navigateTo({ type: 'daily-challenge', returnTab: 'profile' });
+              onUpdateShowcaseStock={(id, delta) =>
+                setShowcaseItems((prev) =>
+                  prev.map((item) =>
+                    item.id === id
+                      ? { ...item, stock: Math.max(0, item.stock + delta) }
+                      : item
+                  )
+                )
+              }
+            />
+          )}
+
+          {sceneRoute.type === 'profile-menu' && (
+            <ProfileMenuPage
+              menuKey={sceneRoute.menuKey}
+              nickname={profileInfo.nickname}
+              kitchenId={profileInfo.kitchenId}
+              city={cityInfo.city}
+              preferences={userPreferences}
+              friends={friendsList}
+              drafts={drafts}
+              history={browsingHistory}
+              orders={orders}
+              cartItems={cartItems}
+              hasAgreedGuidelines={hasAgreedGuidelines}
+              appSettings={appSettings}
+              onBack={() => navigateTo(sceneRoute.returnRoute)}
+              onNavigateMenu={(menuKey) =>
+                navigateTo({
+                  type: 'profile-menu',
+                  menuKey,
+                  returnRoute: sceneRoute.returnRoute,
+                })
+              }
+              onOpenEditProfile={() =>
+                navigateTo({ type: 'profile-edit', returnRoute: sceneRoute })
+              }
+              onOpenMarket={() =>
+                navigateTo({ type: 'market', returnRoute: sceneRoute })
+              }
+              onOpenChefAssistant={openChefChat}
+              onUpdatePreferences={setUserPreferences}
+              onUpdateFriendStatus={(friendId, status) =>
+                setFriendsList((prev) =>
+                  prev.map((f) => (f.id === friendId ? { ...f, status } : f))
+                )
+              }
+              onSaveDraft={(draft) =>
+                setDrafts((prev) => {
+                  const exists = prev.some((d) => d.id === draft.id);
+                  return exists
+                    ? prev.map((d) => (d.id === draft.id ? draft : d))
+                    : [draft, ...prev];
+                })
+              }
+              onPublishDraft={(draft) => {
+                if (draft.mode === 'work') {
+                  setCommunityPosts((prev) => [
+                    {
+                      id: `post-${Date.now()}`,
+                      user: profileInfo.nickname,
+                      city: cityInfo.city,
+                      timeAgo: '刚刚',
+                      moodLabel: activeMoodObj?.label ?? '开心',
+                      topicTag: draft.topicTag || '#我的作品',
+                      mediaType: draft.mediaType ?? 'image',
+                      isFollowedAuthor: true,
+                      isMyWork: true,
+                      visibility: appSettings.defaultPrivateWork ? 'private' : 'public',
+                      title: draft.title,
+                      content: draft.content,
+                      image: draft.image,
+                      likes: 1,
+                      comments: 0,
+                      commentsList: [],
+                    },
+                    ...prev,
+                  ]);
+                  setProfileMainTab('works');
+                } else {
+                  setRecipeCheckIns((prev) => [
+                    {
+                      id: `chk-${Date.now()}`,
+                      recipeId: 'tomato-scrambled-eggs',
+                      recipeTitle: draft.title,
+                      dateStr: '刚刚',
+                      note: draft.content,
+                      image: draft.image,
+                    },
+                    ...prev,
+                  ]);
+                  setProfileMainTab('checkin');
+                }
+                setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
               }}
+              onDeleteDraft={(draftId) =>
+                setDrafts((prev) => prev.filter((d) => d.id !== draftId))
+              }
+              onOpenHistoryTarget={(item) => {
+                if (item.targetType === 'post') {
+                  openPostDetail(item.targetId);
+                  return;
+                }
+                const targetRecipe =
+                  allKnownRecipes.find((r) => r.id === item.targetId) ?? RECIPES[0];
+                openRecipeLearning(targetRecipe, sceneRoute);
+              }}
+              onDeleteHistoryItem={(id) =>
+                setBrowsingHistory((prev) => prev.filter((item) => item.id !== id))
+              }
+              onClearHistory={() => setBrowsingHistory([])}
+              onUpdateOrderStatus={(orderId, status) => {
+                setOrders((prev) =>
+                  prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+                );
+                if (appSettings.logisticsAlert) {
+                  setNotifications((prev) => [
+                    {
+                      id: `n-${Date.now()}`,
+                      category: '物流',
+                      title: `订单 ${orderId} 状态已更新`,
+                      desc: `当前订单状态已变更为「${status}」。`,
+                      time: '刚刚',
+                      unread: true,
+                    },
+                    ...prev,
+                  ]);
+                }
+              }}
+              onReorderToCart={(order) => {
+                setCartItems((prev) => {
+                  const next = [...prev];
+                  for (const item of order.items) {
+                    const idx = next.findIndex((c) => c.productId === item.productId);
+                    if (idx !== -1) {
+                      next[idx] = {
+                        ...next[idx],
+                        quantity: next[idx].quantity + item.quantity,
+                        selected: true,
+                      };
+                    } else {
+                      next.unshift({
+                        id: `cart-${Date.now()}-${item.productId}`,
+                        sourceType: 'market',
+                        productId: item.productId,
+                        title: item.title,
+                        seller: item.seller,
+                        unit: item.unit,
+                        price: item.price,
+                        quantity: item.quantity,
+                        selected: true,
+                        image: item.image,
+                      });
+                    }
+                  }
+                  return next;
+                });
+              }}
+              onToggleCartSelect={(cartId) =>
+                setCartItems((prev) =>
+                  prev.map((c) =>
+                    c.id === cartId ? { ...c, selected: !c.selected } : c
+                  )
+                )
+              }
+              onToggleCartSelectAll={(selected) =>
+                setCartItems((prev) => prev.map((c) => ({ ...c, selected })))
+              }
+              onUpdateCartQty={(cartId, delta) =>
+                setCartItems((prev) =>
+                  prev.map((c) =>
+                    c.id === cartId
+                      ? { ...c, quantity: Math.max(1, c.quantity + delta) }
+                      : c
+                  )
+                )
+              }
+              onRemoveCartItem={(cartId) =>
+                setCartItems((prev) => prev.filter((c) => c.id !== cartId))
+              }
+              onCheckoutCart={() => {
+                const selected = cartItems.filter((c) => c.selected);
+                if (selected.length === 0) return null;
+                const totalPrice = Number(
+                  selected
+                    .reduce((sum, item) => sum + item.price * item.quantity, 0)
+                    .toFixed(1)
+                );
+                const createdOrder: OrderRecord = {
+                  id: `ORD-${Date.now().toString().slice(-8)}`,
+                  items: selected.map((c) => ({
+                    productId: c.productId,
+                    title: c.title,
+                    seller: c.seller,
+                    unit: c.unit,
+                    price: c.price,
+                    quantity: c.quantity,
+                    image: c.image,
+                  })),
+                  totalPrice,
+                  status: '待发货',
+                  createdAt: '刚刚',
+                };
+                setOrders((prev) => [createdOrder, ...prev]);
+                setCartItems((prev) => prev.filter((c) => !c.selected));
+                if (appSettings.logisticsAlert) {
+                  setNotifications((prev) => [
+                    {
+                      id: `n-${Date.now()}`,
+                      category: '交易',
+                      title: `购物车结算成功：¥${totalPrice}`,
+                      desc: `已生成模拟订单 ${createdOrder.id}，可在个人中心「订单」页查看进度。`,
+                      time: '刚刚',
+                      unread: true,
+                    },
+                    ...prev,
+                  ]);
+                }
+                return createdOrder;
+              }}
+              onToggleAgreeGuidelines={() => setHasAgreedGuidelines((v) => !v)}
+              onUpdateAppSettings={setAppSettings}
             />
           )}
         </main>
@@ -1206,23 +1798,7 @@ export default function App() {
           onToggleForm={() =>
             setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
           }
-          onOpenChat={() => setIsChatOpen(true)}
-        />
-
-        {/* Floating Overlay AI Chat Panel */}
-        <ChefChatPanel
-          isOpen={isChatOpen}
-          form={assistantForm}
-          messages={chatMessages}
-          isLoading={isChatLoading}
-          city={cityInfo.city}
-          weather={`${cityInfo.weather} ${cityInfo.temp}`}
-          moodLabel={activeMoodObj?.label ?? null}
-          onClose={() => setIsChatOpen(false)}
-          onToggleForm={() =>
-            setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
-          }
-          onSendMessage={handleSendChatMessage}
+          onOpenChat={openChefChat}
         />
 
         {/* Interactive Detail Sheets */}

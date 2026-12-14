@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  ChevronRight,
   Clock,
+  Film,
   Heart,
   MapPin,
   MessageCircle,
@@ -21,6 +23,7 @@ interface WhereToEatPageProps {
   isFavorited: boolean;
   onBack: () => void;
   onOpenCityPicker?: () => void;
+  onOpenDishDetail?: (dishId: string) => void;
   onToggleLike: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onAddRestaurant: (dishId: string, shop: RestaurantItem) => void;
@@ -33,6 +36,7 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
   isFavorited,
   onBack,
   onOpenCityPicker,
+  onOpenDishDetail,
   onToggleLike,
   onToggleFavorite,
   onAddRestaurant,
@@ -86,16 +90,47 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
       />
 
       <div className="px-4 pt-3 pb-24 space-y-4">
-        {/* Selected dish card */}
-        <div className="bg-[#E8EFE3]/75 rounded-[20px] p-3.5 flex items-center gap-3">
-          <img
-            src={dish.image}
-            alt={dish.title}
-            referrerPolicy="no-referrer"
-            className="w-20 h-20 rounded-[14px] object-cover shrink-0 bg-white"
-          />
+        {/* Selected dish card (clickable to open full-screen dish detail) */}
+        <div
+          onClick={() => onOpenDishDetail?.(dish.id)}
+          role={onOpenDishDetail ? 'button' : undefined}
+          tabIndex={onOpenDishDetail ? 0 : undefined}
+          onKeyDown={(e) => {
+            if (onOpenDishDetail && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              onOpenDishDetail(dish.id);
+            }
+          }}
+          className={`bg-[#E8EFE3]/75 rounded-[20px] p-3.5 flex items-center gap-3 ${
+            onOpenDishDetail ? 'cursor-pointer hover:bg-[#E8EFE3] transition-colors' : ''
+          }`}
+        >
+          <div className="w-20 h-20 rounded-[14px] overflow-hidden shrink-0 bg-white border border-[#E8EFE3] flex items-center justify-center">
+            {dish.image ? (
+              <img
+                src={dish.image}
+                alt={dish.title}
+                referrerPolicy="no-referrer"
+                className={
+                  dish.isLocalDemo || dish.recommenderType === 'merchant'
+                    ? 'w-full h-full object-contain'
+                    : 'w-full h-full object-cover'
+                }
+              />
+            ) : (
+              <Film className="w-7 h-7 text-[#91A982]" />
+            )}
+          </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-[17px] font-bold text-[#42483F] truncate">{dish.title}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-bold text-[#42483F] truncate">{dish.title}</h2>
+              {onOpenDishDetail && (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#5B7350] shrink-0">
+                  <span>详情</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </span>
+              )}
+            </div>
             <p className="text-[12px] text-[#687063] mt-0.5 line-clamp-1">{dish.subtitle}</p>
             <div className="flex items-center gap-3 mt-2 text-[12px] text-[#7B8376] tabular-nums">
               <span className="inline-flex items-center gap-1">
@@ -104,7 +139,10 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => onToggleLike(dish.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleLike(dish.id);
+                }}
                 className={`inline-flex items-center gap-1 cursor-pointer ${
                   isLiked ? 'text-[#E99A68] font-medium' : ''
                 }`}
@@ -114,7 +152,10 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onToggleFavorite(dish.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(dish.id);
+                }}
                 className={`inline-flex items-center gap-1 cursor-pointer ${
                   isFavorited ? 'text-[#5B7350] font-medium' : ''
                 }`}
@@ -230,10 +271,19 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
               </div>
 
               <div className="bg-[#E8EFE3]/70 rounded-[18px] p-3.5 space-y-2 text-[12.5px] text-[#42483F]">
-                <div className="flex items-center justify-between font-semibold">
-                  <span>预计步行约 18 分钟（{navTarget.distanceKm}）</span>
-                  <span className="text-[#5B7350]">骑行约 7 分钟</span>
-                </div>
+                {navTarget.mockLatLng && navTarget.isMockData === false ? (
+                  <div className="flex items-center justify-between font-semibold tabular-nums">
+                    <span>
+                      定位坐标：纬度 {navTarget.mockLatLng.lat.toFixed(4)}，经度{' '}
+                      {navTarget.mockLatLng.lng.toFixed(4)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between font-semibold">
+                    <span>预计步行约 18 分钟（{navTarget.distanceKm}）</span>
+                    <span className="text-[#5B7350]">骑行约 7 分钟</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5 text-[#687063]">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{navTarget.address}</span>

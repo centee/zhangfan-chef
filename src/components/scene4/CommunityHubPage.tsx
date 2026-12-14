@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2,
   ChevronRight,
   Heart,
   Layers,
@@ -8,17 +7,15 @@ import {
   Play,
   Plus,
   Search,
-  ShoppingBag,
   Store,
   Trophy,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import type {
   ChallengeItem,
   CommunityMediaItem,
   CommunityPost,
-  MarketProduct,
 } from '../../types/kitchen';
 import { CommunityComposePage } from './CommunityComposePage';
 
@@ -29,7 +26,6 @@ interface CommunityHubPageProps {
   joinedChallengeIds: string[];
   likedPostIds: string[];
   isPostDetailOpen?: boolean;
-  marketProducts: MarketProduct[];
   activeFeedTab?: 'follow' | 'discover' | 'city';
   onFeedTabChange?: (tab: 'follow' | 'discover' | 'city') => void;
   searchQuery?: string;
@@ -37,6 +33,7 @@ interface CommunityHubPageProps {
   savedScrollTop?: number;
   onScrollTopChange?: (top: number) => void;
   onOpenCityPicker?: () => void;
+  onOpenMarket: () => void;
   onToggleLikePost: (id: string) => void;
   onOpenPostDetail: (postId: string) => void;
   onOpenChallenge: (challengeId: string) => void;
@@ -49,7 +46,6 @@ interface CommunityHubPageProps {
     image: string;
     challengeId?: string;
   }) => void;
-  onPurchaseMarketItem: (product: MarketProduct) => void;
 }
 
 export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
@@ -59,7 +55,6 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
   joinedChallengeIds,
   likedPostIds,
   isPostDetailOpen = false,
-  marketProducts,
   activeFeedTab,
   onFeedTabChange,
   searchQuery,
@@ -67,11 +62,11 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
   savedScrollTop,
   onScrollTopChange,
   onOpenCityPicker,
+  onOpenMarket,
   onToggleLikePost,
   onOpenPostDetail,
   onOpenChallenge,
   onAddPost,
-  onPurchaseMarketItem,
 }) => {
   const [localFeedTab, setLocalFeedTab] = useState<'follow' | 'discover' | 'city'>('discover');
   const [localQuery, setLocalQuery] = useState('');
@@ -82,10 +77,6 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
     onSearchQueryChange?.(next);
   };
   const feedScrollRef = useRef<HTMLDivElement | null>(null);
-
-  const [isMarketOpen, setIsMarketOpen] = useState(false);
-  const [marketCategory, setMarketCategory] = useState<string>('全部');
-  const [purchasedIds, setPurchasedIds] = useState<string[]>([]);
 
   const [isComposerOpen, setIsComposerOpen] = useState(false);
 
@@ -129,10 +120,6 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
 
   const leftCol = filteredPosts.filter((_, i) => i % 2 === 0);
   const rightCol = filteredPosts.filter((_, i) => i % 2 === 1);
-
-  const filteredMarket = marketProducts.filter(
-    (m) => marketCategory === '全部' || m.category === marketCategory
-  );
 
   const renderMasonryCard = (post: CommunityPost, tall: boolean) => {
     const isLiked = likedPostIds.includes(post.id);
@@ -274,7 +261,7 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsMarketOpen(true)}
+            onClick={onOpenMarket}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#FDF0EA] border border-[#E99A68]/40 text-[#A45D41] text-[12px] font-bold shrink-0 cursor-pointer hover:bg-[#fae4d8]"
           >
             <Store className="w-3.5 h-3.5" />
@@ -371,129 +358,6 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
         )}
       </div>
 
-      {/* 市集交易弹窗 */}
-      <AnimatePresence>
-        {isMarketOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsMarketOpen(false)}
-              className="absolute inset-0 bg-[#42483F]/35 backdrop-blur-[2px]"
-            />
-            <motion.div
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
-              className="relative z-10 w-full max-w-[375px] max-h-[82dvh] bg-[#FAFAF6] rounded-t-[26px] sm:rounded-[26px] p-4 shadow-2xl border border-[#E8EFE3] flex flex-col gap-3"
-              role="dialog"
-              aria-label="掌饭市集"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Store className="w-5 h-5 text-[#E99A68]" />
-                  <div>
-                    <h3 className="text-[16px] font-bold text-[#42483F]">掌饭风物市集</h3>
-                    <p className="text-[11px] text-[#8A9185]">优选应季食材、手工酱料与厨友配方（模拟交易）</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsMarketOpen(false)}
-                  className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {['全部', '食材', '水果', '酱料', '创新菜谱'].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setMarketCategory(cat)}
-                    className={`px-3 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap cursor-pointer ${
-                      marketCategory === cat
-                        ? 'bg-[#91A982] text-white'
-                        : 'bg-[#E8EFE3]/80 text-[#5C6657]'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex-1 overflow-y-auto no-scrollbar space-y-2.5">
-                {filteredMarket.map((item) => {
-                  const bought = purchasedIds.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className="bg-white rounded-[18px] p-2.5 border border-[#E8EFE3] flex items-center gap-3"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="w-20 h-20 rounded-[12px] object-cover shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#E8EFE3] text-[#5B7350]">
-                            {item.category}
-                          </span>
-                          <span className="text-[10.5px] text-[#8A9185] truncate">
-                            {item.seller}
-                          </span>
-                        </div>
-                        <h4 className="text-[13.5px] font-bold text-[#42483F] line-clamp-1 mt-1">
-                          {item.title}
-                        </h4>
-                        <div className="flex items-center justify-between mt-2">
-                          <div className="text-[#E99A68] font-bold text-[14px] tabular-nums">
-                            ¥{item.price}
-                            <span className="text-[10.5px] font-normal text-[#8A9185] ml-1">
-                              / {item.unit}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!bought) {
-                                setPurchasedIds((prev) => [...prev, item.id]);
-                                onPurchaseMarketItem(item);
-                              }
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer ${
-                              bought
-                                ? 'bg-[#E8EFE3] text-[#5B7350]'
-                                : 'bg-[#E99A68] text-[#42483F] hover:bg-[#e18d58]'
-                            }`}
-                          >
-                            {bought ? (
-                              <>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>已模拟下单</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShoppingBag className="w-3.5 h-3.5" />
-                                <span>买一份</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
       {/* 独立全屏发表作品页面（仅使用用户本地上传的图片与视频） */}
       <AnimatePresence>
         {isComposerOpen && (
@@ -513,7 +377,7 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
       </AnimatePresence>
 
       {/* 底部「首页」上方绿色正方形 + 发表作品悬浮按钮 */}
-      {!isComposerOpen && !isMarketOpen && !isPostDetailOpen && (
+      {!isComposerOpen && !isPostDetailOpen && (
         <button
           type="button"
           onClick={() => setIsComposerOpen(true)}

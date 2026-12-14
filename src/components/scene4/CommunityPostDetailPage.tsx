@@ -10,6 +10,7 @@ import {
   Lock,
   MessageCircle,
   MoreHorizontal,
+  PenLine,
   Play,
   Share2,
   Star,
@@ -76,6 +77,7 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
   } | null>(null);
 
   const commentInputRef = useRef<HTMLInputElement | null>(null);
+  const commentsSectionRef = useRef<HTMLElement | null>(null);
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -189,7 +191,7 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
   };
 
   const handleFocusComment = () => {
-    commentInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    commentsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.setTimeout(() => commentInputRef.current?.focus(), 180);
   };
 
@@ -274,79 +276,90 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
           </button>
         </div>
 
-        {/* 仅作者本人可看到「更多」管理入口 */}
-        {isOwnPost && (onChangeVisibility || onDeletePost) && (
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsManageMenuOpen((v) => !v)}
-              aria-label="管理作品"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#E8EFE3]/85 hover:bg-[#dce7d5] text-[#42483F] text-[11.5px] font-semibold cursor-pointer"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-              <span>更多</span>
-            </button>
+        {/* 右上角：作者管理入口 + 分享按钮 */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isOwnPost && (onChangeVisibility || onDeletePost) && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsManageMenuOpen((v) => !v)}
+                aria-label="管理作品"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#E8EFE3]/85 hover:bg-[#dce7d5] text-[#42483F] text-[11.5px] font-semibold cursor-pointer"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+                <span>更多</span>
+              </button>
 
-            <AnimatePresence>
-              {isManageMenuOpen && (
-                <>
-                  <div
-                    onClick={() => setIsManageMenuOpen(false)}
-                    className="fixed inset-0 z-20"
-                  />
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                    transition={{ duration: 0.14 }}
-                    className="absolute right-0 top-10 z-30 w-40 bg-white rounded-[16px] border border-[#E8EFE3] shadow-[0_12px_28px_rgba(66,72,63,0.16)] py-1.5 overflow-hidden"
-                    role="menu"
-                    aria-label="作品管理操作"
-                  >
-                    {onChangeVisibility && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsManageMenuOpen(false);
-                          setConfirmAction(isPrivate ? 'make-public' : 'make-private');
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#42483F] hover:bg-[#FAFAF6] flex items-center gap-2 cursor-pointer"
-                      >
-                        {isPrivate ? (
-                          <>
-                            <Globe className="w-4 h-4 text-[#5B7350]" />
-                            <span>恢复公开</span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="w-4 h-4 text-[#D88246]" />
-                            <span>设为私密</span>
-                          </>
-                        )}
-                      </button>
-                    )}
+              <AnimatePresence>
+                {isManageMenuOpen && (
+                  <>
+                    <div
+                      onClick={() => setIsManageMenuOpen(false)}
+                      className="fixed inset-0 z-20"
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                      transition={{ duration: 0.14 }}
+                      className="absolute right-0 top-10 z-30 w-40 bg-white rounded-[16px] border border-[#E8EFE3] shadow-[0_12px_28px_rgba(66,72,63,0.16)] py-1.5 overflow-hidden"
+                      role="menu"
+                      aria-label="作品管理操作"
+                    >
+                      {onChangeVisibility && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsManageMenuOpen(false);
+                            setConfirmAction(isPrivate ? 'make-public' : 'make-private');
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#42483F] hover:bg-[#FAFAF6] flex items-center gap-2 cursor-pointer"
+                        >
+                          {isPrivate ? (
+                            <>
+                              <Globe className="w-4 h-4 text-[#5B7350]" />
+                              <span>恢复公开</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-4 h-4 text-[#D88246]" />
+                              <span>设为私密</span>
+                            </>
+                          )}
+                        </button>
+                      )}
 
-                    {onDeletePost && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsManageMenuOpen(false);
-                          setConfirmAction('delete');
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#C8643B] hover:bg-[#FDF0EA]/60 flex items-center gap-2 cursor-pointer border-t border-[#FAFAF6]"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>删除作品</span>
-                      </button>
-                    )}
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
+                      {onDeletePost && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsManageMenuOpen(false);
+                            setConfirmAction('delete');
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#C8643B] hover:bg-[#FDF0EA]/60 flex items-center gap-2 cursor-pointer border-t border-[#FAFAF6]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>删除作品</span>
+                        </button>
+                      )}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="分享"
+            className="w-8 h-8 rounded-full bg-[#E8EFE3]/85 hover:bg-[#dce7d5] text-[#42483F] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <Share2 className="w-4 h-4 text-[#5B7350]" />
+          </button>
+        </div>
       </header>
 
       {/* 主体纵向滚动区域（原图/原视频按原始宽高比自适应完整展示） */}
@@ -520,33 +533,20 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
             </button>
           )}
 
-          {/* 评论列表与输入 */}
-          <section className="pt-3 border-t border-[#E8EFE3] space-y-3">
+          {/* 评论列表（输入框已固定到底部操作栏，浏览到任意位置都能随时输入评论） */}
+          <section
+            ref={commentsSectionRef}
+            aria-label="社区评论区"
+            className="pt-3 border-t border-[#E8EFE3] space-y-3"
+          >
             <div className="text-[13.5px] font-bold text-[#42483F] flex items-center gap-1.5">
               <MessageCircle className="w-4 h-4 text-[#91A982]" />
               <span>全部评论（{totalComments}）</span>
             </div>
 
-            <form onSubmit={handleSubmitComment} className="flex items-center gap-2">
-              <input
-                ref={commentInputRef}
-                type="text"
-                value={commentInput}
-                onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="夸夸这道菜或聊聊做法..."
-                className="flex-1 bg-white border border-[#E8EFE3] rounded-full px-3.5 py-2 text-[12.5px] text-[#42483F] focus:outline-none focus:border-[#91A982]"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[12.5px] font-semibold cursor-pointer shrink-0"
-              >
-                发送
-              </button>
-            </form>
-
             {(post.commentsList ?? []).length === 0 ? (
               <div className="bg-white rounded-[16px] p-4 text-center border border-[#E8EFE3] text-[12px] text-[#8A9185]">
-                还没有厨友评论，来发表第一条留言吧～
+                还没有厨友评论，在下方说点什么吧～
               </div>
             ) : (
               <div className="space-y-2">
@@ -612,51 +612,68 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
         )}
       </AnimatePresence>
 
-      {/* 底部固定操作栏：点赞 | 收藏 | 评论 | 分享 */}
-      <footer className="shrink-0 px-3.5 py-2.5 bg-[#FAFAF6] border-t border-[#E8EFE3] grid grid-cols-4 gap-2">
-        <button
-          type="button"
-          onClick={() => onToggleLike(post.id)}
-          className={`py-2 rounded-full border text-[12px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-            isLiked
-              ? 'bg-[#FDF0EA] border-[#E99A68] text-[#E99A68]'
-              : 'bg-white border-[#E8EFE3] text-[#5C6657] hover:bg-[#FAFAF6]'
-          }`}
+      {/* 底部固定操作栏：评论输入 | 点赞 | 收藏 | 评论 */}
+      <footer className="shrink-0 px-3 py-2 bg-[#FAFAF6] border-t border-[#E8EFE3] flex items-center gap-2.5">
+        <form
+          onSubmit={handleSubmitComment}
+          className="flex-1 min-w-0 flex items-center gap-1.5 bg-[#F2F5EE] border border-[#E8EFE3] rounded-full pl-3 pr-1.5 py-1.5"
         >
-          <Heart className="w-4 h-4" fill={isLiked ? 'currentColor' : 'none'} />
-          <span className="tabular-nums">{post.likes + (isLiked ? 1 : 0)}</span>
-        </button>
+          <PenLine className="w-3.5 h-3.5 text-[#8A9185] shrink-0" />
+          <input
+            ref={commentInputRef}
+            type="text"
+            value={commentInput}
+            onChange={(e) => setCommentInput(e.target.value)}
+            placeholder="说点什么..."
+            className="flex-1 min-w-0 bg-transparent text-[12.5px] text-[#42483F] placeholder:text-[#8A9185] focus:outline-none"
+          />
+          <button
+            type="submit"
+            className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer shrink-0 transition-colors ${
+              commentInput.trim()
+                ? 'bg-[#91A982] hover:bg-[#829b72] text-white'
+                : 'bg-white/85 text-[#7A8375]'
+            }`}
+          >
+            发送
+          </button>
+        </form>
 
-        <button
-          type="button"
-          onClick={() => onToggleFavorite(post.id)}
-          className={`py-2 rounded-full border text-[12px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-            isFavorited
-              ? 'bg-[#E8EFE3] border-[#91A982] text-[#5B7350]'
-              : 'bg-white border-[#E8EFE3] text-[#5C6657] hover:bg-[#FAFAF6]'
-          }`}
-        >
-          <Star className="w-4 h-4" fill={isFavorited ? 'currentColor' : 'none'} />
-          <span>{isFavorited ? '已收藏' : '收藏'}</span>
-        </button>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onToggleLike(post.id)}
+            aria-label="点赞"
+            className={`inline-flex items-center gap-1 text-[12px] font-medium cursor-pointer transition-colors ${
+              isLiked ? 'text-[#E99A68]' : 'text-[#42483F]'
+            }`}
+          >
+            <Heart className="w-4.5 h-4.5" fill={isLiked ? 'currentColor' : 'none'} />
+            <span className="tabular-nums">{post.likes + (isLiked ? 1 : 0)}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleFocusComment}
-          className="py-2 rounded-full border bg-white border-[#E8EFE3] text-[#5C6657] hover:bg-[#FAFAF6] text-[12px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
-        >
-          <MessageCircle className="w-4 h-4" />
-          <span className="tabular-nums">{totalComments}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(post.id)}
+            aria-label="收藏"
+            className={`inline-flex items-center gap-1 text-[12px] font-medium cursor-pointer transition-colors ${
+              isFavorited ? 'text-[#5B7350]' : 'text-[#42483F]'
+            }`}
+          >
+            <Star className="w-4.5 h-4.5" fill={isFavorited ? 'currentColor' : 'none'} />
+            <span>{isFavorited ? '已收藏' : '收藏'}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleShare}
-          className="py-2 rounded-full border bg-white border-[#E8EFE3] text-[#42483F] hover:bg-[#E8EFE3]/55 text-[12px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
-        >
-          <Share2 className="w-4 h-4 text-[#5B7350]" />
-          <span>分享</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleFocusComment}
+            aria-label="评论"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#42483F] cursor-pointer transition-colors"
+          >
+            <MessageCircle className="w-4.5 h-4.5" />
+            <span className="tabular-nums">{totalComments}</span>
+          </button>
+        </div>
       </footer>
 
       {/* 作品管理二次确认弹窗（设为私密 / 恢复公开 / 删除作品） */}

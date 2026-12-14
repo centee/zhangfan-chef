@@ -12,13 +12,23 @@ export type SceneRoute =
     } // 统一全屏挑战打卡页
   | { type: 'city-picker'; returnRoute: SceneRoute } // 全国城市选择全屏页
   | { type: 'merchant-upload'; city: string; returnRoute: SceneRoute } // 商家上传菜谱全屏页
+  | { type: 'dish-detail'; dishId: string; returnRoute: SceneRoute } // 独立全屏菜品详情页
   | { type: 'ai-chat'; returnRoute: SceneRoute } // AI 小厨全屏聊天页
   | { type: 'mood-recipes'; mood: MoodId } // 1-2 全屏心情食谱推荐页
   | { type: 'creative'; category: CreativeCategoryId } // 1-5 创意饮品/甜品/菜肴
   | { type: 'what-to-eat' } // 1-7 吃点啥
   | { type: 'where-to-eat'; dishId: string } // 1-8 去哪吃
+  | { type: 'market'; returnRoute: SceneRoute } // 掌饭风物市集全屏页
+  | { type: 'profile-edit'; returnRoute: SceneRoute } // 编辑个人主页全屏页
+  | { type: 'profile-showcase'; returnRoute: SceneRoute } // 个人小厨橱窗全屏页
+  | {
+      type: 'profile-menu';
+      menuKey: ProfileDrawerMenuKey;
+      returnRoute: SceneRoute;
+    } // 个人主页汉堡菜单对应全屏页
+  | { type: 'profile-checkin-compose'; returnRoute: SceneRoute } // 个人主页记一笔打卡全屏页
   | { type: 'cooking-lab' } // 2-3 / 2-4 厨房烹饪游戏
-  | { type: 'recipe-learning'; recipeId: string }; // 3-3 食谱学习界面
+  | { type: 'recipe-learning'; recipeId: string; noRecipeDishId?: string }; // 3-3 食谱学习界面
 
 export type ProvincialDivisionType = '省' | '自治区' | '直辖市' | '特别行政区';
 
@@ -260,8 +270,12 @@ export interface RegionalDishItem {
   recommenderName: string;
   merchant?: string;
   recommendationReason?: string;
+  hasRecipe?: boolean;
+  locationCoords?: { lat: number; lng: number };
   ingredients?: string[];
   steps?: string[];
+  recipeNotes?: string;
+  recipeMediaGallery?: CommunityMediaItem[];
   image: string;
   mediaType?: 'image' | 'video';
   videoUrl?: string;
@@ -270,6 +284,7 @@ export interface RegionalDishItem {
   likes: number;
   favorites: number;
   comments: number;
+  commentsList?: PostComment[];
   canCookAtHome: boolean;
   linkedRecipeId?: string;
   restaurants: RestaurantItem[];
@@ -298,8 +313,10 @@ export interface RecipeCheckIn {
   dateStr: string;
   createdAt?: number;
   note: string;
+  moodLabel?: string;
   image: string;
   images?: string[];
+  mediaItems?: CommunityMediaItem[];
   isLocalMedia?: boolean;
   challengeId?: string;
   challengeTitle?: string;
@@ -327,8 +344,11 @@ export interface Recipe {
   mediaType?: 'image' | 'video';
   videoUrl?: string;
   mediaGallery?: CommunityMediaItem[];
+  recipeMediaGallery?: CommunityMediaItem[];
   merchantName?: string;
   city?: string;
+  hasRecipe?: boolean;
+  locationCoords?: { lat: number; lng: number };
   isLocalDemo?: boolean;
   ingredients: string[];
   steps: string[];
@@ -456,3 +476,16 @@ export interface UserPreferences {
   dailyReminder: boolean;
   expiryAlert: boolean;
 }
+
+export interface UserProfileInfo {
+  nickname: string;
+  bio: string;
+  kitchenId: string;
+  avatarUrl?: string;
+  coverImage?: string;
+  gender?: string;
+  birthday?: string;
+  occupation?: string;
+  school?: string;
+}
+

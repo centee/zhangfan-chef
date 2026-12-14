@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
   Award,
   CalendarDays,
   CheckCircle2,
@@ -21,10 +20,8 @@ import {
   ScanLine,
   Settings,
   ShieldCheck,
-  ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Store,
   Trophy,
@@ -35,24 +32,30 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   CHEF_HAT_IMAGE,
   CHEF_HUMAN_IMAGE,
-  FOOD_IMAGES,
   MOOD_OPTIONS,
 } from '../../data/kitchenData';
 import type {
   AssistantForm,
   ChallengeItem,
+  CommunityMediaItem,
   CommunityPost,
   CreativeRecipeItem,
   MoodId,
   ProfileDrawerMenuKey,
   Recipe,
   RecipeCheckIn,
-  ShowcaseProduct,
 } from '../../types/kitchen';
+import { CommunityComposePage } from './CommunityComposePage';
 
 type ProfileMainTab = 'works' | 'saved' | 'likes' | 'checkin';
 
 interface ProfileHubPageProps {
+  nickname: string;
+  bio: string;
+  kitchenId: string;
+  avatarUrl?: string;
+  coverImage?: string;
+  followingCount: number;
   city: string;
   selectedMood: MoodId | null;
   completedChallengeCount: number;
@@ -61,6 +64,8 @@ interface ProfileHubPageProps {
   allRecipes: Recipe[];
   creativeRecipes: CreativeRecipeItem[];
   challenges: ChallengeItem[];
+  joinedChallengeIds: string[];
+  isPostDetailOpen?: boolean;
   likedPostIds: string[];
   favoritedPostIds: string[];
   likedRecipeIds: string[];
@@ -70,17 +75,25 @@ interface ProfileHubPageProps {
   likedChallengeIds: string[];
   favoritedChallengeIds: string[];
   checkIns: RecipeCheckIn[];
-  showcaseItems: ShowcaseProduct[];
   activeMainTab?: ProfileMainTab;
   onMainTabChange?: (tab: ProfileMainTab) => void;
   onOpenCityPicker?: () => void;
   onToggleAssistantForm: () => void;
+  onOpenEditProfile: () => void;
+  onOpenShowcase: () => void;
+  onOpenDrawerPage: (key: ProfileDrawerMenuKey) => void;
   onOpenLearning: (recipe: Recipe) => void;
   onOpenChallengesPage: () => void;
-  onPublishWork: (draft: { title: string; content: string; image: string }) => void;
-  onAddManualCheckIn: (draft: { title: string; note: string; image: string }) => void;
-  onAddShowcaseItem: (item: ShowcaseProduct) => void;
-  onToggleShowcaseOnSale: (id: string) => void;
+  onAddPost: (draft: {
+    title: string;
+    content: string;
+    topicTag: string;
+    mediaType: 'image' | 'video';
+    mediaItems?: CommunityMediaItem[];
+    image: string;
+    challengeId?: string;
+  }) => void;
+  onOpenCheckInCompose: () => void;
   onOpenPostDetail: (postId: string) => void;
   onOpenDailyChallenge?: () => void;
 }
@@ -151,7 +164,7 @@ const DRAWER_FOOTER_ITEMS: DrawerMenuMeta[] = [
   {
     key: 'scan',
     label: '扫一扫',
-    desc: '扫描厨友二维码或识别食材菜谱码',
+    desc: '扫描好友名片码或生成我的专属名片码',
     Icon: ScanLine,
   },
   {
@@ -168,9 +181,13 @@ const DRAWER_FOOTER_ITEMS: DrawerMenuMeta[] = [
   },
 ];
 
-const ALL_DRAWER_ITEMS: DrawerMenuMeta[] = [...DRAWER_PRIMARY_ITEMS, ...DRAWER_FOOTER_ITEMS];
-
 export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
+  nickname,
+  bio,
+  kitchenId,
+  avatarUrl,
+  coverImage,
+  followingCount,
   city,
   selectedMood,
   completedChallengeCount,
@@ -179,6 +196,8 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
   allRecipes,
   creativeRecipes,
   challenges,
+  joinedChallengeIds,
+  isPostDetailOpen = false,
   likedPostIds,
   favoritedPostIds,
   likedRecipeIds,
@@ -188,26 +207,20 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
   likedChallengeIds,
   favoritedChallengeIds,
   checkIns,
-  showcaseItems,
   activeMainTab,
   onMainTabChange,
   onOpenCityPicker,
   onToggleAssistantForm,
+  onOpenEditProfile,
+  onOpenShowcase,
+  onOpenDrawerPage,
   onOpenLearning,
   onOpenChallengesPage,
-  onPublishWork,
-  onAddManualCheckIn,
-  onAddShowcaseItem,
-  onToggleShowcaseOnSale,
+  onAddPost,
+  onOpenCheckInCompose,
   onOpenPostDetail,
   onOpenDailyChallenge,
 }) => {
-  const [nickname, setNickname] = useState('小厨 · 掌饭生活家');
-  const [bio, setBio] = useState('把一日三餐煮出温柔烟火气');
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [draftNickname, setDraftNickname] = useState(nickname);
-  const [draftBio, setDraftBio] = useState(bio);
-
   const [localMainTab, setLocalMainTab] = useState<ProfileMainTab>('works');
   const mainTab = activeMainTab ?? localMainTab;
   const setMainTab = (next: ProfileMainTab) => {
@@ -216,33 +229,20 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
   };
   const [subCollectionTab, setSubCollectionTab] = useState<'notes' | 'recipes' | 'challenges'>('recipes');
 
-  // 橱窗弹窗
-  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
-  const [scTitle, setScTitle] = useState('');
-  const [scCategory, setScCategory] = useState<'食材' | '水果' | '创新菜谱'>('食材');
-  const [scPrice, setScPrice] = useState('16.8');
+  // 与社区共用的全屏发表作品页面
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
 
-  // 底部 + 快速发布/打卡弹窗
-  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [quickMode, setQuickMode] = useState<'work' | 'checkin'>('work');
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickNote, setQuickNote] = useState('');
-
-  // 汉堡菜单抽屉 & 统一二级内容容器（第一批 A 基础结构）
+  // 汉堡菜单抽屉
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedDrawerMenu, setSelectedDrawerMenu] = useState<ProfileDrawerMenuKey | null>(null);
-  const [activeDrawerContainerKey, setActiveDrawerContainerKey] =
-    useState<ProfileDrawerMenuKey | null>(null);
 
   // 打卡详情查看弹窗
   const [selectedCheckIn, setSelectedCheckIn] = useState<RecipeCheckIn | null>(null);
 
-  const activeDrawerItem =
-    ALL_DRAWER_ITEMS.find((item) => item.key === activeDrawerContainerKey) ?? null;
-
   const handleOpenDrawerItem = (key: ProfileDrawerMenuKey) => {
     setSelectedDrawerMenu(key);
-    setActiveDrawerContainerKey(key);
+    setIsDrawerOpen(false);
+    onOpenDrawerPage(key);
   };
 
   const moodObj = MOOD_OPTIONS.find((m) => m.id === selectedMood);
@@ -266,78 +266,46 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
   const matchedCreatives = creativeRecipes.filter((c) => targetCreativeIds.includes(c.id));
   const matchedChallenges = challenges.filter((c) => targetChallengeIds.includes(c.id));
 
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (draftNickname.trim()) setNickname(draftNickname.trim());
-    if (draftBio.trim()) setBio(draftBio.trim());
-    setIsEditingProfile(false);
-  };
-
-  const handleAddShowcase = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!scTitle.trim()) return;
-    onAddShowcaseItem({
-      id: `sc-${Date.now()}`,
-      title: scTitle.trim(),
-      category: scCategory,
-      price: Math.max(1, Number(scPrice) || 9.9),
-      stock: 20,
-      onSale: true,
-      image:
-        scCategory === '水果'
-          ? FOOD_IMAGES.roastedChestnuts
-          : scCategory === '创新菜谱'
-            ? FOOD_IMAGES.pearDrink
-            : FOOD_IMAGES.contestBanner,
-    });
-    setScTitle('');
-  };
-
-  const handleQuickSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickTitle.trim()) return;
-    if (quickMode === 'work') {
-      onPublishWork({
-        title: quickTitle.trim(),
-        content: quickNote.trim() || '认真做好每一顿饭，生活也会变得更香甜。',
-        image: FOOD_IMAGES.contestBanner,
-      });
-      setMainTab('works');
-    } else {
-      onAddManualCheckIn({
-        title: quickTitle.trim(),
-        note: quickNote.trim() || '按时吃饭打卡 +1，今日厨艺更进一步！',
-        image: FOOD_IMAGES.bokchoyDish,
-      });
-      setMainTab('checkin');
-    }
-    setQuickTitle('');
-    setQuickNote('');
-    setIsQuickAddOpen(false);
-  };
-
   return (
     <div className="px-4 pt-3 pb-28 space-y-3.5 relative">
       {/* 顶部个人资料卡（对齐 4-2 / 4-3 / 4-4） */}
-      <section className="bg-[#E8EFE3]/80 rounded-[24px] p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onToggleAssistantForm}
-              title="点击切换小厨形象"
-              className="w-14 h-14 rounded-full bg-white/85 p-1 flex items-center justify-center shrink-0 border border-white shadow-xs cursor-pointer"
-            >
-              <img
-                src={assistantForm === 'hat' ? CHEF_HAT_IMAGE : CHEF_HUMAN_IMAGE}
-                alt="用户头像"
-                className="w-full h-full object-contain"
-              />
-            </button>
+      <section className="relative overflow-hidden bg-[#E8EFE3]/80 rounded-[24px] p-4 space-y-3">
+        {coverImage &&
+          (coverImage.startsWith('preset:') ? (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-45 pointer-events-none"
+              style={{ background: coverImage.slice('preset:'.length) }}
+            />
+          ) : (
+            <img
+              src={coverImage}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover opacity-22 pointer-events-none"
+            />
+          ))}
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onToggleAssistantForm}
+                title="点击切换小厨形象"
+                className={`w-14 h-14 rounded-full bg-white/85 flex items-center justify-center shrink-0 border border-white shadow-xs cursor-pointer overflow-hidden ${
+                  avatarUrl ? 'p-0' : 'p-1'
+                }`}
+              >
+                <img
+                  src={avatarUrl || (assistantForm === 'hat' ? CHEF_HAT_IMAGE : CHEF_HUMAN_IMAGE)}
+                  alt="用户头像"
+                  className={`w-full h-full ${avatarUrl ? 'object-cover' : 'object-contain'}`}
+                />
+              </button>
             <div className="min-w-0">
               <h1 className="text-[17px] font-bold text-[#42483F] truncate">{nickname}</h1>
               <div className="text-[11px] text-[#7A8375] tabular-nums flex items-center gap-1 flex-wrap mt-0.5">
-                <span>ID: 123456 ·</span>
+                <span>ID: {kitchenId} ·</span>
                 {onOpenCityPicker ? (
                   <button
                     type="button"
@@ -361,11 +329,7 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setDraftNickname(nickname);
-                  setDraftBio(bio);
-                  setIsEditingProfile(true);
-                }}
+                onClick={onOpenEditProfile}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#42483F] text-[11px] font-semibold cursor-pointer hover:bg-[#FAFAF6]"
               >
                 <Edit3 className="w-3 h-3" />
@@ -383,7 +347,7 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setIsShowcaseOpen(true)}
+              onClick={onOpenShowcase}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E99A68] text-[#42483F] text-[11px] font-bold cursor-pointer hover:bg-[#e18d58]"
             >
               <Store className="w-3 h-3" />
@@ -395,7 +359,7 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
         {/* 关注 · 粉丝 · 获赞 */}
         <div className="grid grid-cols-3 gap-2 text-center pt-1">
           <div className="bg-white/85 rounded-2xl py-2">
-            <div className="text-[15px] font-bold text-[#42483F] tabular-nums">1</div>
+            <div className="text-[15px] font-bold text-[#42483F] tabular-nums">{followingCount}</div>
             <div className="text-[10.5px] text-[#8A9185]">关注</div>
           </div>
           <div className="bg-white/85 rounded-2xl py-2">
@@ -419,6 +383,7 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
           <span className="text-[#5B7350] font-medium tabular-nums">
             今日挑战 {completedChallengeCount}/3 · 打卡 {checkIns.length} 次
           </span>
+        </div>
         </div>
       </section>
 
@@ -454,10 +419,7 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
               <p className="text-[13.5px] font-medium text-[#8A9185]">快来发表你的第一份美食作品吧！</p>
               <button
                 type="button"
-                onClick={() => {
-                  setQuickMode('work');
-                  setIsQuickAddOpen(true);
-                }}
+                onClick={() => setIsComposerOpen(true)}
                 className="px-4 py-1.5 rounded-full bg-[#E99A68] text-[#42483F] text-[12px] font-bold cursor-pointer"
               >
                 去发布作品
@@ -801,19 +763,19 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
               <h2 className="text-[14px] font-bold text-[#42483F]">做饭与饮食记录</h2>
               <button
                 type="button"
-                onClick={() => {
-                  setQuickMode('checkin');
-                  setIsQuickAddOpen(true);
-                }}
+                onClick={onOpenCheckInCompose}
                 className="text-[11.5px] font-semibold text-[#E99A68] cursor-pointer"
               >
                 + 记一笔打卡
               </button>
             </div>
             {checkIns.map((item) => {
-              const thumbUrl = item.images?.[0] || item.image;
-              const extraImgCount =
-                item.images && item.images.length > 1 ? item.images.length - 1 : 0;
+              const firstMedia = item.mediaItems?.[0];
+              const thumbUrl = firstMedia?.url || item.images?.[0] || item.image;
+              const isCoverVideo = firstMedia?.type === 'video';
+              const totalMediaCount =
+                item.mediaItems?.length ?? item.images?.length ?? (thumbUrl ? 1 : 0);
+              const extraMediaCount = totalMediaCount > 1 ? totalMediaCount - 1 : 0;
               const linkedPost = item.linkedPostId
                 ? posts.find((p) => p.id === item.linkedPostId)
                 : undefined;
@@ -827,14 +789,29 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
                 >
                   {thumbUrl ? (
                     <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#E8EFE3] shrink-0">
-                      <img
-                        src={thumbUrl}
-                        alt={item.recipeTitle}
-                        className="w-full h-full object-cover"
-                      />
-                      {extraImgCount > 0 && (
+                      {isCoverVideo ? (
+                        <video
+                          src={thumbUrl}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="w-full h-full object-cover bg-black"
+                        />
+                      ) : (
+                        <img
+                          src={thumbUrl}
+                          alt={item.recipeTitle}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      {isCoverVideo && (
+                        <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#42483F]/75 text-white flex items-center justify-center">
+                          <Play className="w-2.5 h-2.5 fill-current" />
+                        </span>
+                      )}
+                      {extraMediaCount > 0 && (
                         <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-[#42483F]/75 text-white text-[9px] tabular-nums">
-                          +{extraImgCount}
+                          +{extraMediaCount}
                         </span>
                       )}
                     </div>
@@ -853,12 +830,19 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
                         {item.dateStr}
                       </span>
                     </div>
-                    {item.challengeTitle && (
+                    {(item.challengeTitle || item.moodLabel) && (
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-[#F7EFE8] text-[#A45D41] text-[10px] font-semibold">
-                          <Trophy className="w-2.5 h-2.5" />
-                          <span>挑战打卡 · {item.challengeTitle}</span>
-                        </span>
+                        {item.moodLabel && (
+                          <span className="inline-flex items-center px-1.5 py-0.2 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[10px] font-semibold">
+                            心情 · {item.moodLabel}
+                          </span>
+                        )}
+                        {item.challengeTitle && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-[#F7EFE8] text-[#A45D41] text-[10px] font-semibold">
+                            <Trophy className="w-2.5 h-2.5" />
+                            <span>挑战打卡 · {item.challengeTitle}</span>
+                          </span>
+                        )}
                         {linkedPost && (
                           <span className="text-[10px] text-[#5B7350] bg-[#E8EFE3] px-1.5 py-0.2 rounded-full">
                             已同步社区
@@ -877,283 +861,36 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
         </section>
       )}
 
-      {/* 底部居中「+」按钮（呼应 4-2 / 4-3 / 4-4 线框底部 + 号） */}
-      <div className="flex justify-center pt-1">
-        <button
-          type="button"
-          onClick={() => {
-            setQuickMode(mainTab === 'checkin' ? 'checkin' : 'work');
-            setIsQuickAddOpen(true);
-          }}
-          className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#E99A68] hover:bg-[#e18d58] text-[#42483F] text-[13px] font-bold shadow-sm cursor-pointer transition-colors"
-          aria-label="发布作品或记录打卡"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{mainTab === 'checkin' ? '新增饮食打卡' : '发布美食作品'}</span>
-        </button>
-      </div>
-
-      {/* 编辑主页弹窗 */}
-      <AnimatePresence>
-        {isEditingProfile && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-5">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsEditingProfile(false)}
-              className="absolute inset-0 bg-[#42483F]/35 backdrop-blur-[2px]"
-            />
-            <motion.form
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onSubmit={handleSaveProfile}
-              className="relative z-10 w-full max-w-[330px] bg-[#FAFAF6] rounded-[24px] p-4 border border-[#E8EFE3] shadow-2xl space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-[15.5px] font-bold text-[#42483F]">编辑个人主页</h3>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingProfile(false)}
-                  className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <input
-                type="text"
-                value={draftNickname}
-                onChange={(e) => setDraftNickname(e.target.value)}
-                placeholder="昵称"
-                className="w-full bg-white border border-[#E8EFE3] rounded-xl px-3 py-2 text-[13px]"
-              />
-              <textarea
-                rows={2}
-                value={draftBio}
-                onChange={(e) => setDraftBio(e.target.value)}
-                placeholder="个人简介"
-                className="w-full bg-white border border-[#E8EFE3] rounded-xl px-3 py-2 text-[13px] resize-none"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-[#91A982] text-white text-[13px] font-bold cursor-pointer"
-              >
-                保存资料
-              </button>
-            </motion.form>
-          </div>
+      {/* 作品页底部「+」发表美食作品悬浮按钮（与社区页面保持一致，仅作品页展示） */}
+      {mainTab === 'works' &&
+        !isComposerOpen &&
+        !isPostDetailOpen &&
+        !isDrawerOpen &&
+        !selectedCheckIn && (
+          <button
+            type="button"
+            onClick={() => setIsComposerOpen(true)}
+            aria-label="发布美食作品"
+            title="发布美食作品"
+            className="fixed bottom-[82px] left-1/2 -translate-x-1/2 z-20 w-11 h-11 rounded-[13px] bg-[#91A982] hover:bg-[#829b72] active:scale-95 text-white shadow-[0_6px_18px_rgba(91,115,80,0.3)] border border-white/85 flex items-center justify-center transition-all cursor-pointer"
+          >
+            <Plus className="w-6 h-6" strokeWidth={2.5} />
+          </button>
         )}
-      </AnimatePresence>
 
-      {/* 橱窗售卖弹窗（食材 / 水果 / 创新菜谱） */}
+      {/* 与社区完全一致的独立全屏发表作品页面 */}
       <AnimatePresence>
-        {isShowcaseOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsShowcaseOpen(false)}
-              className="absolute inset-0 bg-[#42483F]/35 backdrop-blur-[2px]"
-            />
-            <motion.div
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
-              className="relative z-10 w-full max-w-[375px] max-h-[82dvh] bg-[#FAFAF6] rounded-t-[26px] sm:rounded-[26px] p-4 border border-[#E8EFE3] shadow-2xl flex flex-col gap-3"
-              role="dialog"
-              aria-label="我的个人橱窗"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Store className="w-5 h-5 text-[#E99A68]" />
-                  <div>
-                    <h3 className="text-[16px] font-bold text-[#42483F]">我的小厨橱窗</h3>
-                    <p className="text-[11px] text-[#8A9185]">可上架售卖食材、应季水果或创新菜谱（模拟演示）</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsShowcaseOpen(false)}
-                  className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto no-scrollbar space-y-2">
-                {showcaseItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-white rounded-[16px] p-2.5 border border-[#E8EFE3] flex items-center gap-3"
-                  >
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="w-14 h-14 rounded-xl object-cover shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[10.5px] text-[#5B7350]">{item.category}</div>
-                      <div className="text-[13px] font-bold text-[#42483F] truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-[12px] font-bold text-[#E99A68] tabular-nums">
-                        ¥{item.price} · 库存 {item.stock}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleShowcaseOnSale(item.id)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
-                        item.onSale
-                          ? 'bg-[#E8EFE3] text-[#5B7350]'
-                          : 'bg-[#FAFAF6] text-[#8A9185] border border-[#E8EFE3]'
-                      }`}
-                    >
-                      {item.onSale ? '在售中' : '已下架'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={handleAddShowcase}
-                className="bg-white rounded-[18px] p-3 border border-[#E8EFE3] space-y-2"
-              >
-                <div className="text-[12px] font-bold text-[#42483F] flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5 text-[#E99A68]" />
-                  <span>上架新商品到橱窗</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {(['食材', '水果', '创新菜谱'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setScCategory(cat)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] cursor-pointer ${
-                        scCategory === cat
-                          ? 'bg-[#91A982] text-white font-semibold'
-                          : 'bg-[#FAFAF6] text-[#5C6657]'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={scTitle}
-                    onChange={(e) => setScTitle(e.target.value)}
-                    placeholder="商品或菜谱名称"
-                    className="flex-1 bg-[#FAFAF6] border border-[#E8EFE3] rounded-xl px-2.5 py-1.5 text-[12px]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    value={scPrice}
-                    onChange={(e) => setScPrice(e.target.value)}
-                    className="w-16 bg-[#FAFAF6] border border-[#E8EFE3] rounded-xl px-2 py-1.5 text-[12px] tabular-nums"
-                    aria-label="价格"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1.5 rounded-xl bg-[#E99A68] text-[#42483F] text-[12px] font-bold cursor-pointer shrink-0"
-                  >
-                    上架
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* 快速发布作品 / 记一笔打卡弹窗 */}
-      <AnimatePresence>
-        {isQuickAddOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsQuickAddOpen(false)}
-              className="absolute inset-0 bg-[#42483F]/35 backdrop-blur-[2px]"
-            />
-            <motion.form
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
-              onSubmit={handleQuickSubmit}
-              className="relative z-10 w-full max-w-[360px] bg-[#FAFAF6] rounded-t-[26px] sm:rounded-[26px] p-4 border border-[#E8EFE3] shadow-2xl space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#E99A68]" />
-                  <h3 className="text-[15.5px] font-bold text-[#42483F]">
-                    {quickMode === 'work' ? '发表美食作品' : '记录饮食打卡'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsQuickAddOpen(false)}
-                  className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQuickMode('work')}
-                  className={`py-1.5 rounded-full text-[12px] font-semibold cursor-pointer ${
-                    quickMode === 'work'
-                      ? 'bg-[#91A982] text-white'
-                      : 'bg-[#E8EFE3] text-[#5C6657]'
-                  }`}
-                >
-                  发到作品墙
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickMode('checkin')}
-                  className={`py-1.5 rounded-full text-[12px] font-semibold cursor-pointer ${
-                    quickMode === 'checkin'
-                      ? 'bg-[#91A982] text-white'
-                      : 'bg-[#E8EFE3] text-[#5C6657]'
-                  }`}
-                >
-                  记入打卡日历
-                </button>
-              </div>
-
-              <input
-                type="text"
-                required
-                value={quickTitle}
-                onChange={(e) => setQuickTitle(e.target.value)}
-                placeholder={quickMode === 'work' ? '今天做了什么美食？' : '今日打卡菜品名称'}
-                className="w-full bg-white border border-[#E8EFE3] rounded-xl px-3 py-2 text-[13px]"
-              />
-              <textarea
-                rows={2}
-                value={quickNote}
-                onChange={(e) => setQuickNote(e.target.value)}
-                placeholder="写一句口感、心得或下厨小记..."
-                className="w-full bg-white border border-[#E8EFE3] rounded-xl px-3 py-2 text-[13px] resize-none"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-[#E99A68] text-[#42483F] text-[13.5px] font-bold cursor-pointer"
-              >
-                {quickMode === 'work' ? '确认发布作品' : '完成今日打卡'}
-              </button>
-            </motion.form>
-          </div>
+        {isComposerOpen && (
+          <CommunityComposePage
+            challenges={challenges}
+            joinedChallengeIds={joinedChallengeIds}
+            onClose={() => setIsComposerOpen(false)}
+            onPublish={(draft) => {
+              onAddPost(draft);
+              setIsComposerOpen(false);
+              setMainTab('works');
+            }}
+          />
         )}
       </AnimatePresence>
 
@@ -1258,87 +995,6 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
         )}
       </AnimatePresence>
 
-      {/* 汉堡菜单统一二级内容容器（第一批 A 结构与选中状态展示） */}
-      <AnimatePresence>
-        {activeDrawerItem && (
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            role="dialog"
-            aria-label={activeDrawerItem.label}
-            className="fixed inset-0 z-[55] bg-[#FAFAF6] flex flex-col"
-          >
-            <header className="px-3.5 py-3 bg-[#FAFAF6] border-b border-[#E8EFE3] flex items-center justify-between shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveDrawerContainerKey(null)}
-                className="w-8 h-8 rounded-full bg-[#E8EFE3]/80 hover:bg-[#dce7d5] text-[#42483F] flex items-center justify-center cursor-pointer"
-                aria-label="返回菜单抽屉"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <div className="flex items-center gap-1.5 text-[15.5px] font-bold text-[#42483F]">
-                <activeDrawerItem.Icon className="w-4 h-4 text-[#5B7350]" />
-                <span>{activeDrawerItem.label}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveDrawerContainerKey(null);
-                  setIsDrawerOpen(false);
-                }}
-                className="w-8 h-8 rounded-full bg-[#E8EFE3]/80 hover:bg-[#dce7d5] text-[#42483F] flex items-center justify-center cursor-pointer"
-                aria-label="关闭并返回个人主页"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </header>
-
-            <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3.5">
-              <div className="bg-white rounded-[20px] p-4 border border-[#E8EFE3] shadow-[0_2px_10px_rgba(66,72,63,0.04)] space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-[14px] bg-[#E8EFE3] text-[#5B7350] flex items-center justify-center shrink-0">
-                    <activeDrawerItem.Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-bold text-[#42483F]">
-                      {activeDrawerItem.label}
-                    </div>
-                    <p className="text-[12px] text-[#7A8375] mt-0.5">{activeDrawerItem.desc}</p>
-                  </div>
-                </div>
-
-                <div className="bg-[#FAFAF6] rounded-[14px] p-3 border border-[#E8EFE3] text-[12px] text-[#5C6657] leading-relaxed">
-                  当前已完成「<span className="font-semibold text-[#42483F]">{activeDrawerItem.label}</span>」入口点击交互、选中高亮状态与统一二级内容容器搭建；完整业务交互与跨页面数据联动将在下一阶段（第一批 B）接入。
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveDrawerContainerKey(null)}
-                    className="flex-1 py-2 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[12.5px] font-semibold cursor-pointer"
-                  >
-                    返回菜单切换其他入口
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveDrawerContainerKey(null);
-                      setIsDrawerOpen(false);
-                    }}
-                    className="px-4 py-2 rounded-full bg-[#E8EFE3] hover:bg-[#dce7d5] text-[#42483F] text-[12.5px] font-semibold cursor-pointer"
-                  >
-                    回到个人主页
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* 打卡详情弹窗（支持查看挑战关联、多图展示及社区作品跳转） */}
       <AnimatePresence>
         {selectedCheckIn && (
@@ -1401,31 +1057,56 @@ export const ProfileHubPage: React.FC<ProfileHubPageProps> = ({
                   </div>
                 )}
 
+                {selectedCheckIn.moodLabel && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[11.5px] font-semibold">
+                    <span>下厨心情：{selectedCheckIn.moodLabel}</span>
+                  </div>
+                )}
+
                 {(() => {
-                  const detailImages =
-                    selectedCheckIn.images && selectedCheckIn.images.length > 0
-                      ? selectedCheckIn.images
-                      : selectedCheckIn.image
-                        ? [selectedCheckIn.image]
-                        : [];
-                  if (detailImages.length === 0) return null;
+                  const mediaList: CommunityMediaItem[] =
+                    selectedCheckIn.mediaItems && selectedCheckIn.mediaItems.length > 0
+                      ? selectedCheckIn.mediaItems
+                      : (selectedCheckIn.images && selectedCheckIn.images.length > 0
+                          ? selectedCheckIn.images
+                          : selectedCheckIn.image
+                            ? [selectedCheckIn.image]
+                            : []
+                        ).map((url, idx) => ({
+                          id: `legacy-${selectedCheckIn.id}-${idx}`,
+                          type: 'image' as const,
+                          url,
+                          name: `${selectedCheckIn.recipeTitle}-${idx + 1}`,
+                        }));
+                  if (mediaList.length === 0) return null;
                   return (
                     <div className="space-y-2">
-                      {detailImages.map((url, idx) => (
+                      {mediaList.map((item, idx) => (
                         <div
-                          key={`${selectedCheckIn.id}-detail-${idx}`}
+                          key={`${selectedCheckIn.id}-detail-${item.id}-${idx}`}
                           className="rounded-[16px] overflow-hidden bg-[#E8EFE3]/50 border border-[#E8EFE3]"
                         >
-                          <img
-                            src={url}
-                            alt={`${selectedCheckIn.recipeTitle} 附图 ${idx + 1}`}
-                            className="w-full h-auto max-h-[260px] object-contain mx-auto"
-                          />
+                          {item.type === 'video' ? (
+                            <video
+                              src={item.url}
+                              controls
+                              playsInline
+                              muted
+                              preload="metadata"
+                              className="w-full h-auto max-h-[260px] object-contain mx-auto bg-black"
+                            />
+                          ) : (
+                            <img
+                              src={item.url}
+                              alt={`${selectedCheckIn.recipeTitle} 附图 ${idx + 1}`}
+                              className="w-full h-auto max-h-[260px] object-contain mx-auto"
+                            />
+                          )}
                         </div>
                       ))}
                       {selectedCheckIn.isLocalMedia && (
                         <p className="text-[11px] text-[#8A9185]">
-                          提示：本地上传图片仅在当前会话有效，页面刷新后不会保留。
+                          提示：本地上传图片或视频仅在当前会话有效，页面刷新后不会保留。
                         </p>
                       )}
                     </div>

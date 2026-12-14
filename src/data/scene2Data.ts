@@ -55,21 +55,10 @@ export const SEASONING_JARS: SeasoningItem[] = [
     emoji: '🌶️',
     jarColor: '#F3D8CC',
     tiers: [
-      { level: '微辣', spoons: 1, hint: '淡淡辛香提味，不刺激' },
-      { level: '中辣', spoons: 2, hint: '鲜香开胃，适合日常下饭' },
-      { level: '特辣', spoons: 3, hint: '火辣过瘾，锅气十足' },
-      { level: '爆辣', spoons: 4, hint: '重口味挑战，慎选！' },
-    ],
-  },
-  {
-    id: 'sea-soy',
-    name: '酱油',
-    emoji: '🫙',
-    jarColor: '#EBDCD1',
-    tiers: [
-      { level: '清淡提鲜', spoons: 1, hint: '少许点鲜，保留食材本味' },
-      { level: '标准家常', spoons: 2, hint: '色泽红亮，咸鲜适中' },
-      { level: '浓油酱香', spoons: 3, hint: '适合焖煮或红烧拌饭' },
+      { level: '微辣', spoons: 1, hint: '加一次 · 淡淡辛香提味，温柔不刺激' },
+      { level: '辣', spoons: 2, hint: '加两次 · 鲜香开胃，适合日常下饭' },
+      { level: '重辣', spoons: 3, hint: '加三次 · 火辣过瘾，锅气十足' },
+      { level: '爆辣', spoons: 4, hint: '加四次 · 热烈爆辣挑战，嗜辣必选' },
     ],
   },
   {
@@ -78,20 +67,58 @@ export const SEASONING_JARS: SeasoningItem[] = [
     emoji: '🧂',
     jarColor: '#E8EFE3',
     tiers: [
-      { level: '低盐轻食', spoons: 1, hint: '约 2g，清淡健康' },
-      { level: '家常适口', spoons: 2, hint: '约 4g，常规炒菜用量' },
-      { level: '汤煲浓郁', spoons: 3, hint: '约 6g，适合大锅炖汤' },
+      { level: '清淡低盐', spoons: 1, hint: '加一次 · 约 1.5g，突出食材本味' },
+      { level: '家常适口', spoons: 2, hint: '加两次 · 约 3g，日常炒菜标准咸度' },
+      { level: '鲜香微咸', spoons: 3, hint: '加三次 · 约 4.5g，适合炖汤与多菜同锅' },
+      { level: '浓咸入味', spoons: 4, hint: '加四次 · 约 6g，适合腌制或重口下饭菜' },
+    ],
+  },
+  {
+    id: 'sea-soy',
+    name: '生抽',
+    emoji: '🫙',
+    jarColor: '#EBDCD1',
+    tiers: [
+      { level: '少许点鲜', spoons: 1, hint: '加一次 · 约半勺，清炒提鲜不抢色' },
+      { level: '家常红亮', spoons: 2, hint: '加两次 · 约 1 勺，色泽诱人咸鲜平衡' },
+      { level: '酱香浓郁', spoons: 3, hint: '加三次 · 约 1.5 勺，适合焖煮拌面' },
+      { level: '浓油赤酱', spoons: 4, hint: '加四次 · 约 2 勺，红烧卤煮十足风味' },
     ],
   },
   {
     id: 'sea-sugar',
-    name: '冰糖/白糖',
+    name: '白糖',
     emoji: '🍯',
     jarColor: '#F6E3BA',
     tiers: [
-      { level: '提鲜微甜', spoons: 1, hint: '炒番茄/青菜必加半勺提鲜' },
-      { level: '糖醋/蜜烤', spoons: 2, hint: '焦糖微甜风味明显' },
-      { level: '甜品蜜汁', spoons: 3, hint: '甜品饮品主甜度' },
+      { level: '提鲜回甘', spoons: 1, hint: '加一次 · 少许提鲜，中和番茄与青菜涩感' },
+      { level: '微甜柔和', spoons: 2, hint: '加两次 · 甜味温和，家常红烧更柔和' },
+      { level: '糖醋蜜香', spoons: 3, hint: '加三次 · 焦糖蜜香明显，风味饱满' },
+      { level: '甜品蜜汁', spoons: 4, hint: '加四次 · 浓郁蜜甜，适合甜品与烘焙' },
+    ],
+  },
+  {
+    id: 'sea-vinegar',
+    name: '香醋',
+    emoji: '🍶',
+    jarColor: '#EFE4D4',
+    tiers: [
+      { level: '点滴解腻', spoons: 1, hint: '加一次 · 出锅沿锅边淋入，去腥增香' },
+      { level: '柔和酸香', spoons: 2, hint: '加两次 · 微酸开胃，炒时蔬脆爽可口' },
+      { level: '酸爽开胃', spoons: 3, hint: '加三次 · 糖醋/酸辣风味鲜明' },
+      { level: '老醋重酸', spoons: 4, hint: '加四次 · 醋香醇厚浓郁，酸味十足' },
+    ],
+  },
+  {
+    id: 'sea-oyster',
+    name: '蚝油',
+    emoji: '🥣',
+    jarColor: '#E2E9DC',
+    tiers: [
+      { level: '轻鲜打底', spoons: 1, hint: '加一次 · 薄薄提鲜，清淡不厚重' },
+      { level: '鲜香挂汁', spoons: 2, hint: '加两次 · 菜叶油亮裹汁，菌菇时蔬绝配' },
+      { level: '浓鲜亮芡', spoons: 3, hint: '加三次 · 鲜味集中，酱汁更浓稠' },
+      { level: '蚝皇爆炒', spoons: 4, hint: '加四次 · 重口鲜香，适合荤素大杂烩' },
     ],
   },
 ];
@@ -348,9 +375,9 @@ export function generateCookingOutcome(params: {
   selectedIngredients: string[];
   cookware: CookwareType;
   servings: number;
-  selectedSeasonings: Record<string, string>;
+  seasoningCounts: Record<string, number>;
 }): Recipe {
-  const { selectedIngredients, cookware, servings, selectedSeasonings } = params;
+  const { selectedIngredients, cookware, servings, seasoningCounts } = params;
   const joined = selectedIngredients.join('、');
 
   const baseRecipe: Recipe = (() => {
@@ -366,7 +393,6 @@ export function generateCookingOutcome(params: {
       }
       return RECIPES.find((r) => r.id === 'tomato-challenge-dish') ?? RECIPES[4];
     }
-    // wok
     if (joined.includes('小白菜') || joined.includes('香菇')) {
       return RECIPES.find((r) => r.id === 'shiitake-bokchoy') ?? RECIPES[2];
     }
@@ -376,31 +402,103 @@ export function generateCookingOutcome(params: {
     return RECIPES.find((r) => r.id === 'tomato-challenge-dish') ?? RECIPES[4];
   })();
 
-  const seasoningText = Object.entries(selectedSeasonings)
-    .map(([id, tier]) => {
+  const addedSeasonings = Object.entries(seasoningCounts)
+    .filter(([, count]) => count > 0)
+    .map(([id, count]) => {
       const jar = SEASONING_JARS.find((j) => j.id === id);
-      return jar ? `${jar.name}（${tier}）` : '';
+      if (!jar) return null;
+      const tier = jar.tiers[Math.min(jar.tiers.length, count) - 1];
+      return { jar, count, tier };
     })
-    .filter(Boolean);
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const chiliLevel = addedSeasonings.find((s) => s.jar.id === 'sea-chili')?.tier.level;
+  const vinegarCount = seasoningCounts['sea-vinegar'] ?? 0;
+  const sugarCount = seasoningCounts['sea-sugar'] ?? 0;
+  const soyCount = seasoningCounts['sea-soy'] ?? 0;
+  const oysterCount = seasoningCounts['sea-oyster'] ?? 0;
+
+  let flavorTag = '家常适口';
+  let flavorBadge: Recipe['flavor'] = '咸鲜';
+  if (chiliLevel) {
+    flavorTag = chiliLevel;
+    flavorBadge = '香辣';
+  } else if (vinegarCount >= 2 && sugarCount >= 2) {
+    flavorTag = '糖醋酸甜';
+    flavorBadge = '酸甜';
+  } else if (sugarCount >= 3 && soyCount === 0) {
+    flavorTag = '清甜蜜香';
+    flavorBadge = '酸甜';
+  } else if (soyCount >= 2 || oysterCount >= 2) {
+    flavorTag = '酱香鲜浓';
+    flavorBadge = '咸鲜';
+  } else if (addedSeasonings.length <= 1) {
+    flavorTag = '清淡原味';
+    flavorBadge = '清淡';
+  }
 
   const cookwareLabel =
     cookware === 'oven' ? '烤箱焦香版' : cookware === 'pot' ? '汤锅暖炖版' : '炒锅快手版';
+
+  const cookwareMethod: Recipe['cookingMethod'] =
+    cookware === 'oven' ? '烘焙' : cookware === 'pot' ? '煲汤' : '炒菜';
+
+  const dishPrefix =
+    selectedIngredients.length >= 2
+      ? selectedIngredients.slice(0, 2).join('')
+      : selectedIngredients[0] || baseRecipe.title;
+
+  const seasoningText = addedSeasonings.map(
+    ({ jar, count, tier }) => `${jar.name} ×${count}次（${tier.level}）`
+  );
 
   const customIngredients =
     selectedIngredients.length > 0
       ? selectedIngredients.map((name) => `${name} × ${servings}人份`)
       : baseRecipe.ingredients;
 
+  const ingredientSummary =
+    selectedIngredients.length > 0 ? selectedIngredients.join('、') : '时令食材';
+
+  const seasoningStepDetail =
+    addedSeasonings.length > 0
+      ? `依次加入 ${addedSeasonings
+          .map(({ jar, count, tier }) => `${jar.name}${count}次(${tier.level})`)
+          .join('、')}，翻拌或炖煮入味。`
+      : '保持少油少盐的原汁清鲜风味，不额外加重口调料。';
+
+  const customSteps = [
+    `按 ${servings} 人份将 ${ingredientSummary} 洗净备齐，切成适口大小。`,
+    cookware === 'oven'
+      ? `烤箱预热至 190°C，将处理好的 ${ingredientSummary} 铺入烤盘刷薄油。`
+      : cookware === 'pot'
+        ? `汤锅倒入适量清水烧至微沸，先下耐煮食材中小火慢炖 8 分钟。`
+        : `热锅冷油中大火滑锅，先下 ${selectedIngredients[0] ?? '主料'} 快速翻炒出香。`,
+    seasoningStepDetail,
+    cookware === 'oven'
+      ? `烘烤 18 分钟至表面微焦金黄即可出炉，趁热享用 ${flavorTag} 美味。`
+      : cookware === 'pot'
+        ? `转小火再焖煮 5 分钟至汤汁浓郁，按 ${servings} 人份分碗盛出。`
+        : `大火收汁 30 秒锁住锅气，出锅装盘即可享用 ${flavorTag} 家常好菜。`,
+  ];
+
   return {
     ...baseRecipe,
-    title:
-      selectedIngredients.length >= 2
-        ? `${selectedIngredients.slice(0, 2).join('')} · ${cookwareLabel}`
-        : `${baseRecipe.title}（${cookwareLabel}）`,
+    id: `lab-${cookware}-${Date.now()}`,
+    title: `${flavorTag}${dishPrefix} · ${cookwareLabel}`,
     subtitle: `已按 ${servings} 人份配比${
-      seasoningText.length > 0 ? ` · 调味：${seasoningText.join('、')}` : ''
+      seasoningText.length > 0 ? ` · ${seasoningText.join('、')}` : ' · 清淡本味'
     }`,
+    cookingMethod: cookwareMethod,
+    flavor: flavorBadge,
+    duration: cookware === 'oven' ? '22 分钟' : cookware === 'pot' ? '18 分钟' : '10 分钟',
     image: baseRecipe.image || FOOD_IMAGES.contestBanner,
     ingredients: [...customIngredients, ...seasoningText],
+    steps: customSteps,
+    chefTip:
+      addedSeasonings.length > 0
+        ? `本道菜已根据你的调料用量调整为「${flavorTag}」风味（${seasoningText.join(' / ')}），适合 ${servings} 人共同享用。`
+        : `未添加额外重味调料，适合 ${servings} 人清淡轻食享用。`,
   };
 }
+

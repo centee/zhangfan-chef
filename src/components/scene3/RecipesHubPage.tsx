@@ -110,12 +110,20 @@ export const RecipesHubPage: React.FC<RecipesHubPageProps> = ({
         className="bg-white rounded-[16px] p-2 border border-[#E8EFE3] hover:border-[#91A982]/60 transition-colors flex flex-col justify-between cursor-pointer text-left shadow-[0_2px_8px_rgba(66,72,63,0.03)]"
       >
         <div>
-          <div className="relative aspect-[4/3] rounded-[11px] overflow-hidden bg-[#E8EFE3]">
+          <div
+            className={`relative aspect-[4/3] rounded-[11px] overflow-hidden ${
+              recipe.isLocalDemo || recipe.merchantName ? 'bg-[#FAFAF6] border border-[#E8EFE3]' : 'bg-[#E8EFE3]'
+            }`}
+          >
             <img
               src={recipe.image}
               alt={recipe.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className={
+                recipe.isLocalDemo || recipe.merchantName
+                  ? 'w-full h-full object-contain'
+                  : 'w-full h-full object-cover'
+              }
             />
             {badgeText && (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-[#42483F]/75 backdrop-blur-xs text-white text-[9.5px] font-medium">

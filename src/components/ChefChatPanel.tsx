@@ -7,14 +7,11 @@ import {
   RefreshCw,
   Send,
   Sparkles,
-  X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { CHEF_HAT_IMAGE, CHEF_HUMAN_IMAGE } from '../data/kitchenData';
 import type { AssistantForm, ChatMessage } from '../types/kitchen';
 
 interface ChefChatPanelProps {
-  isOpen: boolean;
   form: AssistantForm;
   messages: ChatMessage[];
   isLoading: boolean;
@@ -34,7 +31,6 @@ const QUICK_PROMPTS = [
 ];
 
 export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
-  isOpen,
   form,
   messages,
   isLoading,
@@ -51,10 +47,10 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (isOpen && scrollRef.current) {
+    if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [isOpen, messages, isLoading]);
+  }, [messages, isLoading]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,78 +62,49 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end">
-          {/* Dimmed backdrop showing current page behind */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+    <div
+      className="h-full flex flex-col overflow-hidden bg-[#FAFAF6]"
+      aria-label="小厨助手页面"
+    >
+      {/* 顶部栏：返回 + 标题 + 切换小厨形态 */}
+      <header className="px-3.5 py-2.5 bg-[#E8EFE3]/85 border-b border-[#dce6d5] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
             onClick={onClose}
-            className="absolute inset-0 bg-[#42483F]/30 backdrop-blur-[2px]"
-          />
-
-          {/* Floating panel (4-5 小厨助手) */}
-          <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 32, scale: 0.96 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 mx-3 mb-4 mt-12 h-[78%] bg-[#FAFAF6] rounded-[26px] shadow-[0_16px_44px_rgba(66,72,63,0.22)] border border-[#E8EFE3] flex flex-col overflow-hidden"
-            role="dialog"
-            aria-label="小厨助手聊天窗口"
+            className="w-8 h-8 rounded-full hover:bg-white/70 flex items-center justify-center text-[#42483F] cursor-pointer shrink-0"
+            aria-label="返回"
           >
-            {/* Header matching 4-5 小厨助手 (« 返回 + 标题 + 切换形态/关闭) */}
-            <div className="px-3.5 py-2.5 bg-[#E8EFE3]/85 border-b border-[#dce6d5] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-8 h-8 rounded-full hover:bg-white/70 flex items-center justify-center text-[#42483F] cursor-pointer shrink-0"
-                  aria-label="返回"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <div className="min-w-0">
-                  <h3 className="text-[15.5px] font-bold text-[#42483F] truncate">
-                    小厨助手
-                  </h3>
-                  <p className="text-[10.5px] text-[#7A8375] truncate">
-                    {city}时令{weather ? ` · ${weather}` : ''}
-                    {moodLabel ? ` · 今日心情「${moodLabel}」` : ' · 随时陪伴你的厨房灵感'}
-                  </p>
-                </div>
-              </div>
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-[15.5px] font-bold text-[#42483F] truncate">
+              小厨助手
+            </h1>
+            <p className="text-[10.5px] text-[#7A8375] truncate">
+              {city}时令{weather ? ` · ${weather}` : ''}
+              {moodLabel ? ` · 今日心情「${moodLabel}」` : ' · 随时陪伴你的厨房灵感'}
+            </p>
+          </div>
+        </div>
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={onToggleForm}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 hover:bg-white text-[#5B7350] text-[11px] font-semibold transition-colors cursor-pointer"
-                  aria-label="切换助手形象"
-                  title="切换厨师帽 / 人形小厨"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>{form === 'hat' ? '变人形' : '变厨帽'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-8 h-8 rounded-full hover:bg-white/70 flex items-center justify-center text-[#42483F] transition-colors cursor-pointer"
-                  aria-label="关闭聊天窗口"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+        <button
+          type="button"
+          onClick={onToggleForm}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/85 hover:bg-white text-[#5B7350] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+          aria-label="切换助手形象"
+          title="切换厨师帽 / 人形小厨"
+        >
+          <RefreshCw className="w-3 h-3" />
+          <span>{form === 'hat' ? '变人形' : '变厨帽'}</span>
+        </button>
+      </header>
 
-            {/* Messages area */}
-            <div
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3 no-scrollbar"
-            >
+      {/* 对话消息滚动画布 */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3 no-scrollbar"
+      >
               {/* 4-5 Hero greeting with transparent chef hat / character */}
               <div className="flex flex-col items-center justify-center py-2 text-center">
                 <button
@@ -306,9 +273,6 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
                 </button>
               )}
             </form>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    </div>
   );
 };

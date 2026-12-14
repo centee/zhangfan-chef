@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -8,6 +8,7 @@ import {
   Heart,
   ImagePlus,
   MessageCircle,
+  PenLine,
   Play,
   Plus,
   Share2,
@@ -106,6 +107,8 @@ export const FoodChallengePage: React.FC<FoodChallengePageProps> = ({
   // 参赛作品详情/评论弹窗（与社区共享同一条 post 数据）
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [entryCommentInput, setEntryCommentInput] = useState('');
+  const entryCommentInputRef = useRef<HTMLInputElement | null>(null);
+  const entryCommentsSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Form state for 1-4 发起挑战
   const [title, setTitle] = useState('');
@@ -926,13 +929,24 @@ export const FoodChallengePage: React.FC<FoodChallengePageProps> = ({
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedEntryId(null)}
-                  className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => showToast(`已复制「${selectedEntry.title}」分享链接`)}
+                    aria-label="分享参赛作品"
+                    className="w-7 h-7 rounded-full bg-[#E8EFE3] hover:bg-[#dce7d5] text-[#5B7350] flex items-center justify-center cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEntryId(null)}
+                    aria-label="关闭参赛作品详情"
+                    className="w-7 h-7 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto no-scrollbar space-y-3">
@@ -965,22 +979,81 @@ export const FoodChallengePage: React.FC<FoodChallengePageProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1 border-t border-[#E8EFE3]">
+                <div
+                  ref={entryCommentsSectionRef}
+                  className="space-y-2 pt-2 border-t border-[#E8EFE3]"
+                >
+                  <div className="text-[12.5px] font-bold text-[#42483F] inline-flex items-center gap-1">
+                    <MessageCircle className="w-3.5 h-3.5 text-[#91A982]" />
+                    <span>
+                      全部评论（{(selectedEntry.commentsList?.length ?? 0) + selectedEntry.comments}）
+                    </span>
+                  </div>
+                  {(selectedEntry.commentsList ?? []).length === 0 ? (
+                    <div className="bg-white rounded-xl p-3 text-center border border-[#E8EFE3] text-[12px] text-[#8A9185]">
+                      还没有厨友评论，在下方说点什么吧～
+                    </div>
+                  ) : (
+                    (selectedEntry.commentsList ?? []).map((cm) => (
+                      <div
+                        key={cm.id}
+                        className="bg-white rounded-xl px-3 py-2 border border-[#E8EFE3] text-[12px]"
+                      >
+                        <span className="font-bold text-[#42483F]">{cm.author}：</span>
+                        <span className="text-[#5C6657]">{cm.text}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0 pt-2 border-t border-[#E8EFE3] flex items-center gap-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!entryCommentInput.trim()) return;
+                    onAddPostComment(selectedEntry.id, entryCommentInput.trim());
+                    setEntryCommentInput('');
+                  }}
+                  className="flex-1 min-w-0 flex items-center gap-1.5 bg-[#F2F5EE] border border-[#E8EFE3] rounded-full pl-2.5 pr-1 py-1"
+                >
+                  <PenLine className="w-3.5 h-3.5 text-[#8A9185] shrink-0" />
+                  <input
+                    ref={entryCommentInputRef}
+                    type="text"
+                    value={entryCommentInput}
+                    onChange={(e) => setEntryCommentInput(e.target.value)}
+                    placeholder="说点什么..."
+                    className="flex-1 min-w-0 bg-transparent text-[12px] text-[#42483F] placeholder:text-[#8A9185] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className={`px-2 py-1 rounded-full text-[11px] font-semibold cursor-pointer shrink-0 transition-colors ${
+                      entryCommentInput.trim()
+                        ? 'bg-[#91A982] text-white'
+                        : 'bg-white/85 text-[#7A8375]'
+                    }`}
+                  >
+                    发送
+                  </button>
+                </form>
+
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => onToggleLikePost(selectedEntry.id)}
-                    className={`flex-1 py-2 rounded-full border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                    aria-label="点赞参赛作品"
+                    className={`inline-flex items-center gap-0.5 text-[12px] font-medium cursor-pointer ${
                       likedPostIds.includes(selectedEntry.id)
-                        ? 'bg-[#FDF0EA] border-[#E99A68] text-[#E99A68]'
-                        : 'bg-white border-[#E8EFE3] text-[#5C6657]'
+                        ? 'text-[#E99A68]'
+                        : 'text-[#42483F]'
                     }`}
                   >
                     <Heart
                       className="w-4 h-4"
                       fill={likedPostIds.includes(selectedEntry.id) ? 'currentColor' : 'none'}
                     />
-                    <span>
-                      点赞{' '}
+                    <span className="tabular-nums">
                       {selectedEntry.likes + (likedPostIds.includes(selectedEntry.id) ? 1 : 0)}
                     </span>
                   </button>
@@ -988,66 +1061,38 @@ export const FoodChallengePage: React.FC<FoodChallengePageProps> = ({
                   <button
                     type="button"
                     onClick={() => onToggleFavoritePost(selectedEntry.id)}
-                    className={`flex-1 py-2 rounded-full border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                    aria-label="收藏参赛作品"
+                    className={`inline-flex items-center gap-0.5 text-[12px] font-medium cursor-pointer ${
                       favoritedPostIds.includes(selectedEntry.id)
-                        ? 'bg-[#E8EFE3] border-[#91A982] text-[#5B7350]'
-                        : 'bg-white border-[#E8EFE3] text-[#5C6657]'
+                        ? 'text-[#5B7350]'
+                        : 'text-[#42483F]'
                     }`}
                   >
                     <Star
                       className="w-4 h-4"
-                      fill={
-                        favoritedPostIds.includes(selectedEntry.id) ? 'currentColor' : 'none'
-                      }
+                      fill={favoritedPostIds.includes(selectedEntry.id) ? 'currentColor' : 'none'}
                     />
-                    <span>
-                      {favoritedPostIds.includes(selectedEntry.id) ? '已收藏' : '收藏笔记'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      entryCommentsSectionRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                      });
+                      window.setTimeout(() => entryCommentInputRef.current?.focus(), 180);
+                    }}
+                    aria-label="评论参赛作品"
+                    className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#42483F] cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span className="tabular-nums">
+                      {(selectedEntry.commentsList?.length ?? 0) + selectedEntry.comments}
                     </span>
                   </button>
                 </div>
-
-                <div className="space-y-2 pt-1">
-                  <div className="text-[12.5px] font-bold text-[#42483F] inline-flex items-center gap-1">
-                    <MessageCircle className="w-3.5 h-3.5 text-[#91A982]" />
-                    <span>
-                      评论（{(selectedEntry.commentsList?.length ?? 0) + selectedEntry.comments}）
-                    </span>
-                  </div>
-                  {(selectedEntry.commentsList ?? []).map((cm) => (
-                    <div
-                      key={cm.id}
-                      className="bg-white rounded-xl px-3 py-2 border border-[#E8EFE3] text-[12px]"
-                    >
-                      <span className="font-bold text-[#42483F]">{cm.author}：</span>
-                      <span className="text-[#5C6657]">{cm.text}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!entryCommentInput.trim()) return;
-                  onAddPostComment(selectedEntry.id, entryCommentInput.trim());
-                  setEntryCommentInput('');
-                }}
-                className="flex items-center gap-2 pt-2 border-t border-[#E8EFE3]"
-              >
-                <input
-                  type="text"
-                  value={entryCommentInput}
-                  onChange={(e) => setEntryCommentInput(e.target.value)}
-                  placeholder="夸夸这道参赛作品或交流做法..."
-                  className="flex-1 bg-white border border-[#E8EFE3] rounded-full px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#91A982]"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-full bg-[#91A982] text-white text-[12.5px] font-semibold cursor-pointer"
-                >
-                  发送
-                </button>
-              </form>
             </motion.div>
           </div>
         )}

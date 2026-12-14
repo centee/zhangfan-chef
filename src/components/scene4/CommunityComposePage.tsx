@@ -271,7 +271,7 @@ export const CommunityComposePage: React.FC<CommunityComposePageProps> = ({
           type="button"
           onClick={handleRequestExit}
           className="w-8 h-8 rounded-full bg-[#E8EFE3]/80 hover:bg-[#dce7d5] text-[#42483F] flex items-center justify-center cursor-pointer shrink-0"
-          aria-label="返回社区"
+          aria-label="返回上一页"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>

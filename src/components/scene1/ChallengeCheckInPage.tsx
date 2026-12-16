@@ -210,7 +210,7 @@ export const ChallengeCheckInPage: React.FC<ChallengeCheckInPageProps> = ({
                   上传美食图片（可选，支持多张）
                 </h3>
                 <p className="text-[11px] text-[#8A9185] mt-0.5">
-                  仅在当前浏览器会话内展示，页面刷新后本地图片不会持久化恢复
+                  上传的图片仅保存在当前浏览会话中，刷新页面后不会保留
                 </p>
               </div>
               {draftImages.length > 0 && (

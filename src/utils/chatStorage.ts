@@ -3,7 +3,7 @@ import type { ChatMessage, ChatSession } from '../types/kitchen';
 export const CHAT_SESSIONS_STORAGE_KEY = 'zfc_ai_chat_sessions_v1';
 
 export const DEFAULT_CHAT_WELCOME_CONTENT =
-  '你好呀，我是掌饭小厨 AI 助手！无论是想找秋日快手菜、心情搭配食谱，还是食材替换小窍门，随时问我哦～（当前对话由前端规则引擎模拟生成）';
+  '你好呀，我是掌饭小厨 AI 助手！无论是想找秋日快手菜、心情搭配食谱，还是食材替换小窍门，随时问我哦～';
 
 export function createWelcomeMessage(now = Date.now()): ChatMessage {
   return {

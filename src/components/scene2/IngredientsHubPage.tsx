@@ -2,13 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   Heart,
+  Loader2,
+  Mic,
+  MicOff,
   Pencil,
   Plus,
   Search,
-  Sparkles,
+  Send,
   Star,
   Trash2,
   X,
@@ -18,6 +22,7 @@ import {
   CATALOG_INGREDIENTS,
   INGREDIENT_CATEGORIES,
   getRecipesForIngredient,
+  resolveIngredientMeta,
 } from '../../data/scene2Data';
 import type {
   CatalogIngredient,
@@ -25,7 +30,6 @@ import type {
   PantryIngredient,
   Recipe,
 } from '../../types/kitchen';
-import { AiIngredientEntryPage } from './AiIngredientEntryPage';
 import { IngredientRecipesPage } from './IngredientRecipesPage';
 
 interface IngredientsHubPageProps {
@@ -50,25 +54,106 @@ interface IngredientsHubPageProps {
   onToggleSaveRecipe: (id: string) => void;
 }
 
-interface DraftEntry {
-  tempId: string;
-  name: string;
-  category: IngredientCategory;
-  emoji: string;
-  amount: number;
-  unit: string;
-  daysLeft: number;
-  isCondiment: boolean;
-  productionDate: string;
-  shelfLifeDays: number;
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionInstanceLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((ev: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstanceLike;
+
+function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+function getLocalTodayDateStr(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function calcDaysLeftFromDate(prodDate: string, shelfLifeDays: number): number {
-  const start = new Date(prodDate);
-  if (Number.isNaN(start.getTime())) return shelfLifeDays;
-  const end = start.getTime() + shelfLifeDays * 24 * 60 * 60 * 1000;
-  const diff = Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000));
-  return Math.max(1, diff);
+  const m = prodDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return shelfLifeDays;
+  const prodMidnight = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const endMidnight = prodMidnight + shelfLifeDays * 24 * 60 * 60 * 1000;
+  const diff = Math.round((endMidnight - todayMidnight) / (24 * 60 * 60 * 1000));
+  return Math.max(0, diff);
+}
+
+async function fileToCompressedBase64(file: File): Promise<{ base64: string; mimeType: string }> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('图片解码失败'));
+      el.src = rawDataUrl;
+    });
+    const maxDim = 1024;
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, width, height);
+      const jpegUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const base64 = jpegUrl.split(',')[1] ?? '';
+      if (base64) {
+        return { base64, mimeType: 'image/jpeg' };
+      }
+    }
+  } catch {
+    // Fallback to raw data URL when canvas resize is unavailable
+  }
+
+  const [header, base64 = ''] = rawDataUrl.split(',');
+  const mimeMatch = header.match(/data:([^;]+)/);
+  return {
+    base64,
+    mimeType: mimeMatch?.[1] || file.type || 'image/jpeg',
+  };
 }
 
 export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
@@ -98,9 +183,6 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
   const [modalIngredient, setModalIngredient] = useState<CatalogIngredient | null>(null);
   const [isMoreRecipesOpen, setIsMoreRecipesOpen] = useState(false);
 
-  // AI 对话式录入页面
-  const [isAiEntryOpen, setIsAiEntryOpen] = useState(false);
-
   // 保质期编辑轻量弹窗
   const [editingShelfItem, setEditingShelfItem] = useState<PantryIngredient | null>(null);
   const [editShelfLifeDays, setEditShelfLifeDays] = useState(3);
@@ -110,25 +192,27 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
   // 删除食材二次确认弹窗
   const [deletingItem, setDeletingItem] = useState<PantryIngredient | null>(null);
 
-  // 2-7 手动食材录入弹窗
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [addSearch, setAddSearch] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [customCategory, setCustomCategory] = useState<IngredientCategory>('鲜蔬');
-  const [drafts, setDrafts] = useState<DraftEntry[]>([
-    {
-      tempId: 'd-init-1',
-      name: '西红柿',
-      category: '鲜蔬',
-      emoji: '🍅',
-      amount: 2,
-      unit: '个',
-      daysLeft: 3,
-      isCondiment: false,
-      productionDate: '2026-12-01',
-      shelfLifeDays: 3,
-    },
-  ]);
+  // 底部固定食材录入对话框（打字 / 语音 / 拍照）
+  const [dialogText, setDialogText] = useState('');
+  const [isParsingEntry, setIsParsingEntry] = useState(false);
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<{
+    type: 'info' | 'error';
+    text: string;
+  } | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<{
+    file: File;
+    url: string;
+    name: string;
+  } | null>(null);
+  const [entryFeedback, setEntryFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+    addedIds?: string[];
+  } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstanceLike | null>(null);
+  const photoUrlsRef = useRef<Set<string>>(new Set());
 
   // 加入菜篮子统一反馈提示
   const [basketToast, setBasketToast] = useState<string | null>(null);
@@ -193,7 +277,11 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
   });
 
   useEffect(() => {
+    const urls = photoUrlsRef.current;
     return () => {
+      recognitionRef.current?.abort();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
       if (dragMetaRef.current.holdTimer) {
         window.clearTimeout(dragMetaRef.current.holdTimer);
       }
@@ -464,71 +552,245 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
     setEditingShelfItem(null);
   };
 
-  const handleAddDraftFromCatalog = (cat: CatalogIngredient) => {
-    if (drafts.some((d) => d.name === cat.name)) return;
-    const isCond = Boolean(cat.isCondiment || cat.category === '调料');
-    setDrafts((prev) => [
-      ...prev,
-      {
-        tempId: `d-${Date.now()}-${cat.id}`,
-        name: cat.name,
-        category: cat.category,
-        emoji: cat.emoji,
-        amount: 1,
-        unit: isCond ? '瓶' : '份',
-        daysLeft: isCond ? 180 : cat.defaultDays,
-        isCondiment: isCond,
-        productionDate: '2026-12-01',
-        shelfLifeDays: isCond ? 180 : cat.defaultDays,
-      },
-    ]);
+  const handleSelectEntryPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (pendingPhoto) {
+      URL.revokeObjectURL(pendingPhoto.url);
+      photoUrlsRef.current.delete(pendingPhoto.url);
+    }
+    const url = URL.createObjectURL(file);
+    photoUrlsRef.current.add(url);
+    setPendingPhoto({ file, url, name: file.name });
+    setEntryFeedback(null);
   };
 
-  const handleAddCustomDraft = () => {
-    if (!customName.trim()) return;
-    const isCond = customCategory === '调料';
-    setDrafts((prev) => [
-      ...prev,
-      {
-        tempId: `d-custom-${Date.now()}`,
-        name: customName.trim(),
-        category: customCategory,
-        emoji: isCond ? '🫙' : customCategory === '肉蛋' ? '🥩' : '🥬',
-        amount: 1,
-        unit: isCond ? '瓶' : '份',
-        daysLeft: isCond ? 180 : 3,
-        isCondiment: isCond,
-        productionDate: '2026-12-01',
-        shelfLifeDays: isCond ? 180 : 3,
-      },
-    ]);
-    setCustomName('');
+  const handleClearPendingPhoto = () => {
+    if (pendingPhoto) {
+      URL.revokeObjectURL(pendingPhoto.url);
+      photoUrlsRef.current.delete(pendingPhoto.url);
+      setPendingPhoto(null);
+    }
   };
 
-  const handleConfirmAddPantry = (e: React.FormEvent) => {
+  const handleToggleVoiceEntry = () => {
+    if (isListeningVoice) {
+      recognitionRef.current?.stop();
+      setIsListeningVoice(false);
+      return;
+    }
+
+    const SpeechCtor = getSpeechRecognitionConstructor();
+    if (!SpeechCtor) {
+      setVoiceNotice({
+        type: 'error',
+        text: '当前浏览器暂不支持语音识别，请直接打字或拍照录入。',
+      });
+      return;
+    }
+
+    try {
+      const recognition = new SpeechCtor();
+      recognition.lang = 'zh-CN';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onresult = (event) => {
+        let combined = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          combined += event.results[i][0]?.transcript ?? '';
+        }
+        if (combined.trim()) {
+          setDialogText(combined.trim());
+        }
+      };
+
+      recognition.onerror = (ev) => {
+        setIsListeningVoice(false);
+        const msg =
+          ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+            ? '未获得麦克风权限，请在浏览器设置中允许麦克风访问或改用打字。'
+            : ev.error === 'no-speech'
+              ? '未检测到语音，请再试一次或直接打字输入。'
+              : '语音识别中断，请直接打字或重新点击语音按钮。';
+        setVoiceNotice({ type: 'error', text: msg });
+      };
+
+      recognition.onend = () => {
+        setIsListeningVoice(false);
+      };
+
+      recognitionRef.current = recognition;
+      setVoiceNotice({
+        type: 'info',
+        text: '正在聆听，请说出食材名称（如：西红柿、生抽、牛肉保质期5天）…',
+      });
+      setIsListeningVoice(true);
+      recognition.start();
+    } catch {
+      setIsListeningVoice(false);
+      setVoiceNotice({
+        type: 'error',
+        text: '无法启动语音识别，请直接使用打字或拍照录入。',
+      });
+    }
+  };
+
+  const handleSubmitDialogEntry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (drafts.length === 0) return;
+    if (isParsingEntry) return;
+    const trimmed = dialogText.trim();
+    const photoToSend = pendingPhoto;
+    if (!trimmed && !photoToSend) return;
 
-    const newItems: PantryIngredient[] = drafts.map((d) => ({
-      id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: d.name,
-      amount: d.amount,
-      unit: d.unit,
-      category: d.category,
-      daysLeft: d.isCondiment
-        ? calcDaysLeftFromDate(d.productionDate, d.shelfLifeDays)
-        : d.daysLeft,
-      isCondiment: d.isCondiment,
-      productionDate: d.isCondiment ? d.productionDate : undefined,
-      shelfLifeDays: d.shelfLifeDays,
-      emoji: d.emoji,
-      inStock: true,
-    }));
+    if (isListeningVoice) {
+      recognitionRef.current?.stop();
+      setIsListeningVoice(false);
+    }
 
-    onAddPantryItems(newItems);
-    setDrafts([]);
-    setIsAddOpen(false);
-    setSubTab('my');
+    setIsParsingEntry(true);
+    setEntryFeedback(null);
+    setVoiceNotice(null);
+
+    try {
+      const todayStr = getLocalTodayDateStr();
+      let imageBase64: string | undefined;
+      let imageMimeType: string | undefined;
+
+      if (photoToSend) {
+        const encoded = await fileToCompressedBase64(photoToSend.file);
+        imageBase64 = encoded.base64;
+        imageMimeType = encoded.mimeType;
+      }
+
+      const res = await fetch('/api/ingredient-parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: trimmed,
+          imageBase64,
+          imageMimeType,
+          today: todayStr,
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        items?: Array<{
+          name?: string;
+          amount?: number;
+          unit?: string;
+          category?: string;
+          isCondiment?: boolean;
+          shelfLifeDays?: number;
+          daysLeft?: number;
+          productionDate?: string;
+          emoji?: string;
+        }>;
+        reply?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setEntryFeedback({
+          type: 'error',
+          text: data.error || '食材录入识别失败，请稍后重试。',
+        });
+        return;
+      }
+
+      const rawItems = Array.isArray(data.items)
+        ? data.items.filter((it) => typeof it?.name === 'string' && it.name.trim().length > 0)
+        : [];
+
+      if (rawItems.length === 0) {
+        setEntryFeedback({
+          type: 'error',
+          text: data.reply?.trim() || '暂未识别出食材名称，请补充食材名称或换张清晰照片再试试。',
+        });
+        return;
+      }
+
+      const validCategories: IngredientCategory[] = ['鲜蔬', '肉蛋', '奶', '主食', '调料'];
+      const nowTs = Date.now();
+
+      const newPantryItems: PantryIngredient[] = rawItems.map((raw, idx) => {
+        const cleanName = raw.name!.trim();
+        const meta = resolveIngredientMeta(cleanName);
+        const category = validCategories.includes(raw.category as IngredientCategory)
+          ? (raw.category as IngredientCategory)
+          : meta.category;
+        const isCondiment = Boolean(raw.isCondiment || category === '调料');
+
+        const parsedShelf =
+          typeof raw.shelfLifeDays === 'number' && Number.isFinite(raw.shelfLifeDays) && raw.shelfLifeDays > 0
+            ? Math.round(raw.shelfLifeDays)
+            : typeof raw.daysLeft === 'number' && Number.isFinite(raw.daysLeft) && raw.daysLeft > 0
+              ? Math.round(raw.daysLeft)
+              : isCondiment
+                ? 365
+                : meta.defaultDays;
+
+        const prodDate = isCondiment
+          ? /^\d{4}-\d{2}-\d{2}$/.test(String(raw.productionDate ?? ''))
+            ? String(raw.productionDate)
+            : todayStr
+          : undefined;
+
+        const parsedDaysLeft =
+          typeof raw.daysLeft === 'number' && Number.isFinite(raw.daysLeft) && raw.daysLeft >= 0
+            ? Math.round(raw.daysLeft)
+            : isCondiment && prodDate
+              ? calcDaysLeftFromDate(prodDate, parsedShelf)
+              : parsedShelf;
+
+        const shelfLifeDays = Math.max(1, parsedShelf, parsedDaysLeft);
+
+        return {
+          id: `p-chat-${nowTs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          amount:
+            typeof raw.amount === 'number' && Number.isFinite(raw.amount) && raw.amount > 0
+              ? Math.round(raw.amount * 10) / 10
+              : 1,
+          unit: raw.unit?.trim() || (isCondiment ? '瓶' : meta.defaultUnit),
+          category,
+          daysLeft: parsedDaysLeft,
+          isCondiment,
+          productionDate: prodDate,
+          shelfLifeDays,
+          emoji: raw.emoji?.trim() || meta.emoji,
+          inStock: true,
+        };
+      });
+
+      onAddPantryItems(newPantryItems);
+      setDialogText('');
+      handleClearPendingPhoto();
+      setSubTab('my');
+
+      const summary = newPantryItems
+        .map((it) =>
+          it.isCondiment
+            ? `${it.name}（生产 ${it.productionDate} · 保质期 ${it.shelfLifeDays} 天）`
+            : `${it.name}（保质期 ${it.shelfLifeDays} 天）`
+        )
+        .join('、');
+
+      setEntryFeedback({
+        type: 'success',
+        text: `已录入：${summary}`,
+        addedIds: newPantryItems.map((it) => it.id),
+      });
+    } catch {
+      setEntryFeedback({
+        type: 'error',
+        text: '网络请求异常，请检查网络后重试。',
+      });
+    } finally {
+      setIsParsingEntry(false);
+    }
   };
 
   const modalRecipes = modalIngredient
@@ -536,8 +798,12 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
     : [];
 
   return (
-    <div className="px-4 pt-2 pb-28 space-y-3.5 relative min-h-full">
-      {/* 顶部切换栏：我的食材 | 食材大全 + AI 录入食材入口（已移除「去烹饪工坊」） */}
+    <div
+      className={`px-4 pt-2 space-y-3.5 relative min-h-full ${
+        subTab === 'my' ? 'pb-44' : 'pb-28'
+      }`}
+    >
+      {/* 顶部切换栏：我的食材 | 食材大全 */}
       <div className="flex items-center justify-between gap-2 pt-1">
         <div className="inline-flex bg-[#E8EFE3] p-1 rounded-full">
           <button
@@ -563,17 +829,6 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
             食材大全
           </button>
         </div>
-
-        {subTab === 'my' && (
-          <button
-            type="button"
-            onClick={() => setIsAiEntryOpen(true)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[12px] font-semibold cursor-pointer transition-colors shadow-2xs"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>AI 录入食材</span>
-          </button>
-        )}
       </div>
 
       {/* 搜索框 */}
@@ -639,7 +894,7 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
 
           {filteredPantry.length === 0 ? (
             <div className="bg-white rounded-[18px] p-6 text-center text-[13px] text-[#8A9185] border border-[#E8EFE3]">
-              没有找到匹配的冰箱食材，试试下方「AI 录入食材」或「手动录入」添加吧。
+              没有找到匹配的冰箱食材，试试在底部对话框打字、发语音或拍照录入吧。
             </div>
           ) : (
             filteredPantry.map((item) => {
@@ -696,9 +951,11 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
                           {item.daysLeft === 0 ? '今日到期' : `剩 ${item.daysLeft} 天`}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#8A9185] mt-0.5 truncate tabular-nums">
-                        {item.category} · 保质期 {shelfTotal} 天
-                        {item.productionDate ? ` · 生产 ${item.productionDate}` : ''}
+                      <div className="text-[11px] text-[#8A9185] mt-0.5 leading-snug tabular-nums flex flex-wrap gap-x-1">
+                        <span>{item.category} · 保质期 {shelfTotal} 天</span>
+                        {item.productionDate && (
+                          <span className="whitespace-nowrap">· 生产 {item.productionDate}</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -751,24 +1008,161 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
             })
           )}
 
-          {/* 底部录入操作栏：AI 录入食材 + 手动录入食材 */}
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setIsAiEntryOpen(true)}
-              className="py-3 rounded-full bg-[#91A982] hover:bg-[#829b72] text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+        </div>
+      )}
+
+      {/* 固定在底部的食材录入对话框（仅在「我的食材」展示，支持打字 / 语音 / 拍照） */}
+      {subTab === 'my' && (
+        <div
+          data-testid="my-ingredients-dialog-bar"
+          className="fixed bottom-[72px] left-0 right-0 z-[42] px-3 pb-2 pt-2 bg-gradient-to-t from-[#FAFAF6] via-[#FAFAF6]/95 to-transparent pointer-events-none"
+        >
+          <div className="space-y-1.5 pointer-events-auto">
+            {voiceNotice && (
+              <div
+                className={`rounded-[14px] px-3 py-1.5 border text-[11.5px] flex items-center justify-between gap-2 shadow-xs ${
+                  voiceNotice.type === 'error'
+                    ? 'bg-[#FDF0EA] border-[#E99A68]/50 text-[#A45D41]'
+                    : 'bg-[#E8EFE3] border-[#91A982]/60 text-[#42483F]'
+                }`}
+              >
+                <span className="truncate">{voiceNotice.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setVoiceNotice(null)}
+                  aria-label="关闭语音提示"
+                  className="w-5 h-5 rounded-full hover:bg-black/5 flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
+            {entryFeedback && (
+              <div
+                role="status"
+                className={`rounded-[14px] px-3 py-2 border text-[11.5px] flex items-center justify-between gap-2 shadow-sm ${
+                  entryFeedback.type === 'error'
+                    ? 'bg-[#FDF0EA] border-[#E99A68]/55 text-[#A45D41]'
+                    : 'bg-white border-[#91A982]/70 text-[#42483F]'
+                }`}
+              >
+                <span className="flex-1 min-w-0 leading-snug">{entryFeedback.text}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {entryFeedback.type === 'success' && entryFeedback.addedIds && entryFeedback.addedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        entryFeedback.addedIds?.forEach((id) => onDeletePantryItem(id));
+                        setEntryFeedback(null);
+                      }}
+                      className="px-2 py-0.5 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[10.5px] font-semibold cursor-pointer"
+                    >
+                      撤销
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setEntryFeedback(null)}
+                    aria-label="关闭录入提示"
+                    className="w-5 h-5 rounded-full hover:bg-black/5 flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {pendingPhoto && (
+              <div className="rounded-[14px] bg-white border border-[#DCE5D5] px-2.5 py-2 flex items-center gap-2.5 shadow-sm">
+                <img
+                  src={pendingPhoto.url}
+                  alt={pendingPhoto.name}
+                  className="w-11 h-11 rounded-[10px] object-cover shrink-0 bg-[#E8EFE3]"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[11.5px] font-semibold text-[#42483F] truncate">
+                    {pendingPhoto.name}
+                  </div>
+                  <div className="text-[10.5px] text-[#8A9185]">
+                    可直接点发送拍照识别，或补充保质期说明
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClearPendingPhoto}
+                  aria-label="移除待发送照片"
+                  className="w-6 h-6 rounded-full bg-[#FAFAF6] hover:bg-[#FDF0EA] text-[#8A9185] hover:text-[#A45D41] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleSelectEntryPhoto}
+              className="hidden"
+            />
+
+            <form
+              onSubmit={handleSubmitDialogEntry}
+              className="bg-white border border-[#DCE5D5] rounded-[24px] shadow-[0_6px_22px_rgba(66,72,63,0.10)] px-2 py-1.5 flex items-center gap-1.5"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>AI 录入食材</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsAddOpen(true)}
-              className="py-3 rounded-full bg-[#E99A68] hover:bg-[#e18d58] text-[#42483F] text-[13.5px] font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-colors"
-            >
-              <Plus className="w-4 h-4" strokeWidth={2.5} />
-              <span>手动录入</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={isParsingEntry}
+                aria-label="拍照录入食材"
+                title="拍照或选择食材照片"
+                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                  pendingPhoto
+                    ? 'bg-[#E8EFE3] text-[#5B7350]'
+                    : 'bg-[#FAFAF6] text-[#5C6657] hover:bg-[#E8EFE3]'
+                }`}
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+
+              <input
+                type="text"
+                value={dialogText}
+                onChange={(e) => setDialogText(e.target.value)}
+                disabled={isParsingEntry}
+                placeholder="输入食材名、发语音或拍照录入"
+                className="flex-1 min-w-0 bg-transparent px-1.5 py-1.5 text-[12.5px] text-[#42483F] placeholder:text-[#8A9185] focus:outline-none"
+              />
+
+              <button
+                type="button"
+                onClick={handleToggleVoiceEntry}
+                disabled={isParsingEntry}
+                aria-label={isListeningVoice ? '停止语音录入' : '语音录入食材'}
+                title={isListeningVoice ? '点击停止语音识别' : '发语音录入食材'}
+                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                  isListeningVoice
+                    ? 'bg-[#E99A68] text-white animate-pulse'
+                    : 'bg-[#FAFAF6] text-[#5C6657] hover:bg-[#E8EFE3]'
+                }`}
+              >
+                {isListeningVoice ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="submit"
+                disabled={isParsingEntry || (!dialogText.trim() && !pendingPhoto)}
+                aria-label="发送录入食材"
+                className="w-9 h-9 rounded-full bg-[#91A982] hover:bg-[#829b72] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                {isParsingEntry ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            </form>
           </div>
         </div>
       )}
@@ -918,7 +1312,7 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="fixed bottom-[94px] left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-[#42483F]/90 text-white text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-lg pointer-events-none whitespace-nowrap"
+            className="fixed bottom-[94px] left-1/2 -translate-x-1/2 z-[46] px-3.5 py-1.5 rounded-full bg-[#42483F]/90 text-white text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-lg pointer-events-none whitespace-nowrap"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-[#91A982]" />
             <span>{basketToast}</span>
@@ -1232,255 +1626,6 @@ export const IngredientsHubPage: React.FC<IngredientsHubPageProps> = ({
         )}
       </AnimatePresence>
 
-      {/* 独立全屏：AI 对话式食材录入界面 */}
-      <AnimatePresence>
-        {isAiEntryOpen && (
-          <AiIngredientEntryPage
-            onClose={() => setIsAiEntryOpen(false)}
-            onConfirmAddItems={(items) => {
-              onAddPantryItems(items);
-              setSubTab('my');
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* 2-7 手动食材录入 Modal */}
-      <AnimatePresence>
-        {isAddOpen && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-end">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsAddOpen(false)}
-              className="absolute inset-0 bg-[#42483F]/35 backdrop-blur-[2px]"
-            />
-            <motion.form
-              onSubmit={handleConfirmAddPantry}
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 bg-[#FAFAF6] rounded-t-[26px] max-h-[88%] flex flex-col overflow-hidden border-t border-[#E8EFE3]"
-            >
-              <div className="px-4 py-3.5 border-b border-[#E8EFE3] flex items-center justify-between">
-                <h3 className="text-[16px] font-bold text-[#42483F]">手动食材录入</h3>
-                <button
-                  type="button"
-                  onClick={() => setIsAddOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5 no-scrollbar">
-                <p className="text-[11.5px] text-[#8A9185] bg-[#E8EFE3]/60 rounded-xl px-3 py-2">
-                  提示：蔬菜等生鲜默认保质期 3 天（可自由修改）；调味料需填写生产日期与保质期。
-                </p>
-
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={addSearch}
-                    onChange={(e) => setAddSearch(e.target.value)}
-                    placeholder="搜索常见食材... 点击下方快捷添加"
-                    className="w-full bg-white border border-[#E8EFE3] rounded-full px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#91A982]"
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {CATALOG_INGREDIENTS.filter(
-                      (c) => !addSearch.trim() || c.name.includes(addSearch.trim())
-                    )
-                      .slice(0, 10)
-                      .map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => handleAddDraftFromCatalog(c)}
-                          className="px-2.5 py-1 rounded-full bg-white border border-[#E8EFE3] hover:border-[#91A982] text-[12px] text-[#42483F] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <span>{c.emoji}</span>
-                          <span>{c.name}</span>
-                        </button>
-                      ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    placeholder="或输入自定义食材名"
-                    className="flex-1 bg-white border border-[#E8EFE3] rounded-xl px-3 py-2 text-[12.5px] focus:outline-none focus:border-[#91A982]"
-                  />
-                  <select
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value as IngredientCategory)}
-                    className="bg-white border border-[#E8EFE3] rounded-xl px-2 py-2 text-[12.5px] text-[#42483F]"
-                  >
-                    {INGREDIENT_CATEGORIES.slice(1).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleAddCustomDraft}
-                    className="px-3 py-2 rounded-xl bg-[#91A982] text-white text-[12px] font-medium cursor-pointer shrink-0"
-                  >
-                    添加
-                  </button>
-                </div>
-
-                <div className="space-y-2.5">
-                  {drafts.map((d) => (
-                    <div
-                      key={d.tempId}
-                      className="bg-white rounded-[16px] p-3 border border-[#E8EFE3] space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[20px]">{d.emoji}</span>
-                          <span className="text-[14px] font-bold text-[#42483F]">{d.name}</span>
-                          <span className="text-[11px] bg-[#E8EFE3] text-[#5B7350] px-2 py-0.5 rounded-full">
-                            {d.category}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDrafts((prev) => prev.filter((item) => item.tempId !== d.tempId))
-                          }
-                          className="text-[#8A9185] hover:text-[#DF6D51] cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 text-[12px]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[#8A9185]">数量:</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDrafts((prev) =>
-                                prev.map((it) =>
-                                  it.tempId === d.tempId
-                                    ? { ...it, amount: Math.max(1, it.amount - 1) }
-                                    : it
-                                )
-                              )
-                            }
-                            className="w-6 h-6 rounded-full bg-[#FAFAF6] border border-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                          >
-                            -
-                          </button>
-                          <span className="font-semibold tabular-nums">
-                            {d.amount} {d.unit}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDrafts((prev) =>
-                                prev.map((it) =>
-                                  it.tempId === d.tempId
-                                    ? { ...it, amount: it.amount + 1 }
-                                    : it
-                                )
-                              )
-                            }
-                            className="w-6 h-6 rounded-full bg-[#FAFAF6] border border-[#E8EFE3] flex items-center justify-center cursor-pointer"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        {!d.isCondiment && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[#8A9185]">存放天数:</span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={90}
-                              value={d.daysLeft}
-                              onChange={(e) =>
-                                setDrafts((prev) =>
-                                  prev.map((it) =>
-                                    it.tempId === d.tempId
-                                      ? { ...it, daysLeft: Math.max(1, Number(e.target.value) || 3) }
-                                      : it
-                                  )
-                                )
-                              }
-                              className="w-14 bg-[#FAFAF6] border border-[#E8EFE3] rounded-lg px-2 py-1 text-center tabular-nums"
-                            />
-                            <span>天</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {d.isCondiment && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 text-[12px]">
-                          <label className="block">
-                            <span className="text-[#8A9185] block mb-0.5">生产日期</span>
-                            <input
-                              type="date"
-                              value={d.productionDate}
-                              onChange={(e) =>
-                                setDrafts((prev) =>
-                                  prev.map((it) =>
-                                    it.tempId === d.tempId
-                                      ? { ...it, productionDate: e.target.value }
-                                      : it
-                                  )
-                                )
-                              }
-                              className="w-full bg-[#FAFAF6] border border-[#E8EFE3] rounded-lg px-2 py-1"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[#8A9185] block mb-0.5">保质期</span>
-                            <select
-                              value={d.shelfLifeDays}
-                              onChange={(e) =>
-                                setDrafts((prev) =>
-                                  prev.map((it) =>
-                                    it.tempId === d.tempId
-                                      ? { ...it, shelfLifeDays: Number(e.target.value) }
-                                      : it
-                                  )
-                                )
-                              }
-                              className="w-full bg-[#FAFAF6] border border-[#E8EFE3] rounded-lg px-2 py-1"
-                            >
-                              <option value={180}>6 个月（180天）</option>
-                              <option value={365}>12 个月（365天）</option>
-                              <option value={540}>18 个月（540天）</option>
-                            </select>
-                          </label>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3.5 bg-white border-t border-[#E8EFE3]">
-                <button
-                  type="submit"
-                  disabled={drafts.length === 0}
-                  className="w-full py-2.5 rounded-full bg-[#91A982] disabled:opacity-45 text-white text-[14px] font-semibold cursor-pointer"
-                >
-                  确认录入（{drafts.length} 项）
-                </button>
-              </div>
-            </motion.form>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

@@ -843,7 +843,7 @@ export const MerchantRecipeUploadPage: React.FC<MerchantRecipeUploadPageProps> =
         </section>
 
         <p className="text-[11px] text-[#8A9185] px-1 leading-relaxed">
-          说明：本地上传的图片与视频通过浏览器临时文件地址（Object URL）展示，仅在当前浏览器会话内有效；定位坐标来自浏览器地理定位接口。
+          说明：本地上传的图片与视频仅在当前浏览会话内有效，刷新页面后不会保留；门店定位坐标来自当前设备位置授权。
         </p>
 
         {errorMsg && (

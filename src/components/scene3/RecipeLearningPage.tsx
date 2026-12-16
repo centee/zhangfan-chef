@@ -660,7 +660,7 @@ export const RecipeLearningPage: React.FC<RecipeLearningPageProps> = ({
                   {recipe.steps[guidedIndex]}
                 </p>
                 <div className="text-[11px] text-[#8A9185] mt-3">
-                  当前份量参考：{servings} 人份 · {recipe.title}
+                  当前份量：{servings} 人份 · {recipe.title}
                 </div>
               </div>
 

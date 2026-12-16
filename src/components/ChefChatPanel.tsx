@@ -197,10 +197,10 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
               )}
             </div>
 
-            {/* Simulated voice indicator */}
+            {/* 快捷语音提问预设栏 */}
             {isVoiceHint && (
               <div className="px-4 py-1.5 bg-[#FDF0EA] border-t border-[#E99A68]/30 flex items-center justify-between text-[11.5px] text-[#A45D41]">
-                <span>模拟语音识别已就绪：点击右侧预设句快速发送</span>
+                <span>快捷语音提问预设：点击右侧快速发送</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -225,7 +225,7 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
                 disabled={isLoading}
                 className="w-8 h-8 rounded-full bg-[#FAFAF6] hover:bg-[#E8EFE3] text-[#5C6657] flex items-center justify-center cursor-pointer shrink-0"
                 aria-label="拍照识菜"
-                title="模拟拍照识别冰箱食材"
+                title="拍照识菜快捷提问"
               >
                 <ImageIcon className="w-4 h-4" />
               </button>
@@ -245,7 +245,7 @@ export const ChefChatPanel: React.FC<ChefChatPanelProps> = ({
                   isVoiceHint ? 'bg-[#FDF0EA] text-[#E99A68]' : 'bg-[#FAFAF6] text-[#5C6657] hover:bg-[#E8EFE3]'
                 }`}
                 aria-label="语音输入"
-                title="模拟语音提问"
+                title="快捷语音提问"
               >
                 <Mic className="w-4 h-4" />
               </button>

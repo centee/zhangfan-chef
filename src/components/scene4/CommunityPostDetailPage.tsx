@@ -38,6 +38,7 @@ interface CommunityPostDetailPageProps {
   onAddComment: (postId: string, text: string) => void;
   onOpenChallenge: (challengeId: string) => void;
   onOpenOwnProfile?: () => void;
+  onOpenCreatorProfile?: (authorName: string) => void;
   onChangeVisibility?: (postId: string, visibility: PostVisibility) => void;
   onDeletePost?: (postId: string) => void;
 }
@@ -61,6 +62,7 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
   onAddComment,
   onOpenChallenge,
   onOpenOwnProfile,
+  onOpenCreatorProfile,
   onChangeVisibility,
   onDeletePost,
 }) => {
@@ -153,7 +155,7 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
     const shareUrl = buildShareLink();
     const summary = post.content.trim().slice(0, 72) + (post.content.trim().length > 72 ? '...' : '');
     const shareTitle = `${post.title} - 掌饭小厨`;
-    const shareText = `${post.user}分享了美食作品「${post.title}」：${summary}（当前为前端演示分享链接）`;
+    const shareText = `${post.user}分享了美食作品「${post.title}」：${summary}`;
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -179,12 +181,12 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
     if (copied) {
       setShareFeedback({
         type: 'success',
-        message: '链接已复制（前端演示分享链接）',
+        message: '分享链接已复制',
       });
     } else {
       setShareFeedback({
         type: 'error',
-        message: '自动复制失败，请手动复制下方演示链接：',
+        message: '自动复制失败，请手动复制下方链接：',
         manualLink: shareUrl,
       });
     }
@@ -202,13 +204,59 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
     setCommentInput('');
   };
 
+  const touchStartRef = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    isInteractive: boolean;
+  } | null>(null);
+
   const handleAuthorClick = () => {
     if (isOwnPost && onOpenOwnProfile) {
       onClose();
       onOpenOwnProfile();
       return;
     }
+    if (onOpenCreatorProfile) {
+      onOpenCreatorProfile(post.user);
+      return;
+    }
     setShowAuthorCard(true);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const target = e.target as HTMLElement | null;
+    const isInteractive = Boolean(
+      target?.closest('input, textarea, button, video, audio, select, a, [data-interactive="true"]')
+    );
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      time: Date.now(),
+      isInteractive,
+    };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!touchStartRef.current) return;
+    const touch = e.changedTouches[0];
+    const deltaX = touch.clientX - touchStartRef.current.x;
+    const deltaY = touch.clientY - touchStartRef.current.y;
+    const elapsed = Date.now() - touchStartRef.current.time;
+    const wasInteractive = touchStartRef.current.isInteractive;
+    touchStartRef.current = null;
+
+    if (wasInteractive) return;
+
+    // 识别左滑手势：水平位移向左大于 50px，且水平位移明显大于垂直位移，并在 600ms 内完成
+    if (deltaX < -50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5 && elapsed < 600) {
+      // 若有多张图片且非最后一张，优先供用户横向浏览轮播
+      if (mediaList.length > 1 && safeIdx < mediaList.length - 1) {
+        return;
+      }
+      handleAuthorClick();
+    }
   };
 
   const handleConfirmAction = () => {
@@ -235,6 +283,8 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       role="dialog"
       aria-label={`帖子详情：${post.title}`}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       className="fixed inset-0 z-50 bg-[#FAFAF6] flex flex-col"
     >
       {/* 顶部栏：返回 + 作者信息 + 仅本人可见的作品管理入口 */}
@@ -276,8 +326,24 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
           </button>
         </div>
 
-        {/* 右上角：作者管理入口 + 分享按钮 */}
+        {/* 右上角：作者主页入口 + 作者管理入口 + 分享按钮 */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* 右上角作者入口（方式一：展示头像与昵称，点击直达创作者主页） */}
+          <button
+            type="button"
+            onClick={handleAuthorClick}
+            aria-label={`进入作者 ${post.user} 的个人主页`}
+            className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-white hover:bg-[#E8EFE3] border border-[#E8EFE3] text-[#42483F] cursor-pointer transition-colors shrink-0 shadow-2xs group"
+          >
+            <span className="w-5 h-5 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[10.5px] font-bold flex items-center justify-center shrink-0">
+              {post.user.slice(0, 1)}
+            </span>
+            <span className="text-[11.5px] font-semibold truncate max-w-[64px] sm:max-w-[88px] group-hover:text-[#5B7350]">
+              {post.user}
+            </span>
+            <ChevronRight className="w-3 h-3 text-[#8A9185] shrink-0" />
+          </button>
+
           {isOwnPost && (onChangeVisibility || onDeletePost) && (
             <div className="relative shrink-0">
               <button
@@ -465,7 +531,7 @@ export const CommunityPostDetailPage: React.FC<CommunityPostDetailPageProps> = (
             <div className="rounded-[14px] bg-[#FDF0EA] border border-[#E99A68]/45 px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] text-[#A45D41]">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
-                <span>当前作品已设为私密 · 仅自己可见（前端演示级控制）</span>
+                <span>当前作品已设为私密 · 仅自己可见</span>
               </span>
               {isOwnPost && onChangeVisibility && (
                 <button

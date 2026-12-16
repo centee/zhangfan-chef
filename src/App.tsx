@@ -17,6 +17,7 @@ import {
   INITIAL_CREATIVE_RECIPES,
   INITIAL_REGIONAL_DISHES,
 } from './data/scene1Data';
+import { CATALOG_INGREDIENTS } from './data/scene2Data';
 import { INITIAL_CHECK_INS } from './data/scene3Data';
 import {
   INITIAL_BROWSING_HISTORY,
@@ -100,6 +101,7 @@ import { RecipesHubPage } from './components/scene3/RecipesHubPage';
 import { RecipeLearningPage } from './components/scene3/RecipeLearningPage';
 import { CommunityHubPage } from './components/scene4/CommunityHubPage';
 import { CommunityPostDetailPage } from './components/scene4/CommunityPostDetailPage';
+import { CreatorProfilePage } from './components/scene4/CreatorProfilePage';
 import { MarketPage } from './components/scene4/MarketPage';
 import { ProfileCheckInComposePage } from './components/scene4/ProfileCheckInComposePage';
 import { ProfileEditPage } from './components/scene4/ProfileEditPage';
@@ -215,6 +217,12 @@ export default function App() {
     }
     return null;
   });
+  const [activeCreatorName, setActiveCreatorName] = useState<string | null>(null);
+  const [followedAuthorNames, setFollowedAuthorNames] = useState<string[]>(() => [
+    '橘子汽水',
+    '小禾同学',
+    '苏苏烘焙',
+  ]);
   const [marketProducts] = useState<MarketProduct[]>(INITIAL_MARKET_PRODUCTS);
   const [showcaseItems, setShowcaseItems] = useState<ShowcaseProduct[]>(INITIAL_SHOWCASE_PRODUCTS);
   const [profileInfo, setProfileInfo] = useState<UserProfileInfo>({
@@ -563,6 +571,25 @@ export default function App() {
     setLikedPostIds((prev) => prev.filter((id) => id !== postId));
     setFavoritedPostIds((prev) => prev.filter((id) => id !== postId));
     setActivePostDetailId((curr) => (curr === postId ? null : curr));
+  };
+
+  const handleToggleFollowAuthor = (authorName: string) => {
+    setFollowedAuthorNames((prev) => {
+      const isCurrentlyFollowed = prev.includes(authorName);
+      const nextFollowed = isCurrentlyFollowed
+        ? prev.filter((name) => name !== authorName)
+        : [...prev, authorName];
+
+      setCommunityPosts((posts) =>
+        posts.map((p) =>
+          p.user === authorName
+            ? { ...p, isFollowedAuthor: !isCurrentlyFollowed }
+            : p
+        )
+      );
+
+      return nextFollowed;
+    });
   };
 
   const handleAddPantryItems = (incomingItems: PantryIngredient[]) => {
@@ -1244,9 +1271,13 @@ export default function App() {
               savedRecipeIds={savedRecipeIds}
               onAddPantryItems={handleAddPantryItems}
               onUpdatePantryShelfLife={handleUpdatePantryShelfLife}
-              onDeletePantryItem={(id) =>
-                setPantry((prev) => prev.filter((item) => item.id !== id))
-              }
+              onDeletePantryItem={(id) => {
+                const target = pantry.find((item) => item.id === id);
+                setPantry((prev) => prev.filter((item) => item.id !== id));
+                if (target && !CATALOG_INGREDIENTS.some((c) => c.name === target.name)) {
+                  setBasketNames((prev) => prev.filter((n) => n !== target.name));
+                }
+              }}
               onAddToBasket={(name) =>
                 setBasketNames((prev) => (prev.includes(name) ? prev : [...prev, name]))
               }
@@ -1334,6 +1365,7 @@ export default function App() {
               }
               onToggleLikePost={(id) => toggleIdInList(setLikedPostIds, id)}
               onOpenPostDetail={openPostDetail}
+              onOpenCreatorProfile={(authorName) => setActiveCreatorName(authorName)}
               onOpenChallenge={(challengeId) =>
                 navigateTo({
                   type: 'challenges',
@@ -1377,8 +1409,8 @@ export default function App() {
                     {
                       id: `n-${Date.now()}`,
                       category: '交易',
-                      title: `市集模拟下单成功：${product.title}`,
-                      desc: `已从「${product.seller}」购买 ${product.unit}，共计 ¥${product.price}（原型模拟交易）。`,
+                      title: `市集下单成功：${product.title}`,
+                      desc: `已从「${product.seller}」下单 ${product.unit}，共计 ¥${product.price}（体验订单，不会产生真实扣款）。`,
                       time: '刚刚',
                       unread: true,
                     },
@@ -1744,7 +1776,7 @@ export default function App() {
                       id: `n-${Date.now()}`,
                       category: '交易',
                       title: `购物车结算成功：¥${totalPrice}`,
-                      desc: `已生成模拟订单 ${createdOrder.id}，可在个人中心「订单」页查看进度。`,
+                      desc: `已生成体验订单 ${createdOrder.id}，可在个人中心「订单」页查看进度（不会产生真实扣款）。`,
                       time: '刚刚',
                       unread: true,
                     },
@@ -1780,6 +1812,7 @@ export default function App() {
             basketCount={basketNames.length}
             isHidden={isChatOpen}
             hasBottomNav={showBottomNav}
+            bottomSafeOffset={showVegetableBasket ? 124 : 0}
             isHoveringDrop={isBasketHover}
             bounceKey={basketBounceKey}
             onOpenCookingLab={() => {
@@ -1795,6 +1828,7 @@ export default function App() {
           form={assistantForm}
           isChatOpen={isChatOpen}
           isHidden={hideFloatingAssistant}
+          bottomSafeOffset={showVegetableBasket ? 124 : 0}
           onToggleForm={() =>
             setAssistantForm((prev) => (prev === 'hat' ? 'human' : 'hat'))
           }
@@ -1848,8 +1882,31 @@ export default function App() {
               onOpenOwnProfile={() =>
                 setSceneRoute({ type: 'tab', tab: 'profile' })
               }
+              onOpenCreatorProfile={(authorName) => setActiveCreatorName(authorName)}
               onChangeVisibility={handleChangePostVisibility}
               onDeletePost={handleDeletePost}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* 独立创作者个人主页（参考抖音个人主页布局，延续掌饭小厨清爽设计语言） */}
+        <AnimatePresence>
+          {activeCreatorName && (
+            <CreatorProfilePage
+              key={activeCreatorName}
+              authorName={activeCreatorName}
+              allPosts={communityPosts}
+              isFollowed={followedAuthorNames.includes(activeCreatorName)}
+              isMe={
+                activeCreatorName === profileInfo.nickname ||
+                activeCreatorName === '小厨 · 掌饭生活家'
+              }
+              onToggleFollow={handleToggleFollowAuthor}
+              onClose={() => setActiveCreatorName(null)}
+              onSelectPost={(postId) => {
+                setActivePostDetailId(postId);
+                setActiveCreatorName(null);
+              }}
             />
           )}
         </AnimatePresence>

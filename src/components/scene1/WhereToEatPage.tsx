@@ -171,7 +171,7 @@ export const WhereToEatPage: React.FC<WhereToEatPageProps> = ({
         <div className="space-y-2.5">
           {dish.city !== city && (
             <div className="bg-[#F7EFE8]/85 border border-[#E99A68]/25 rounded-[14px] px-3 py-2 text-[11.5px] text-[#7C5B44]">
-              当前城市为「{city}」，下方展示「{dish.title}」的{dish.city}参考门店（可点击底部补充 {city} 门店）。
+              当前城市为「{city}」，暂未收录本地门店，以下为「{dish.title}」在{dish.city}的推荐门店，欢迎点击底部补充 {city} 门店。
             </div>
           )}
 

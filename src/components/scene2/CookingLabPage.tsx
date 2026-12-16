@@ -330,10 +330,11 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
   ]);
   const activeCookware = cookwareOrder[1];
 
-  // 已放入厨具的食材（支持拖入多个）
-  const [selectedIngredients, setSelectedIngredients] = useState<string[]>(
-    basketNames.length > 0 ? basketNames : ['西红柿', '土鸡蛋']
+  // 已放入厨具的食材（默认同步食材大全/菜篮子中选中的食材，支持拖入多个）
+  const [selectedIngredients, setSelectedIngredients] = useState<string[]>(() =>
+    Array.from(new Set(basketNames))
   );
+  const prevBasketRef = useRef<string[]>(basketNames);
   const [sourceTab, setSourceTab] = useState<'selected' | IngredientCategory>('selected');
   const filterCategories: IngredientCategory[] = INGREDIENT_CATEGORIES.filter(
     (cat): cat is IngredientCategory => cat !== '全部'
@@ -374,23 +375,44 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
     };
   }, []);
 
-  // 合并菜篮子 + 冰箱 + 食材目录
+  // 严格关联：厨房烹饪工坊内仅展示「我的食材」中录入的食材 + 「食材大全」中选中的食材
   const poolNames = Array.from(
     new Set([
       ...basketNames,
       ...pantry.map((p) => p.name),
-      ...CATALOG_INGREDIENTS.map((c) => c.name),
     ])
   );
 
+  // 外部更新「我的食材」或「食材大全选中」时，同步更新锅内可用食材
+  useEffect(() => {
+    const validSet = new Set(poolNames);
+    const prevBasket = prevBasketRef.current;
+    const newlySelectedInBasket = basketNames.filter((n) => !prevBasket.includes(n));
+    const removedFromBasket = prevBasket.filter((n) => !basketNames.includes(n));
+    prevBasketRef.current = basketNames;
+
+    setSelectedIngredients((prev) => {
+      const pruned = prev.filter(
+        (name) => validSet.has(name) && !removedFromBasket.includes(name)
+      );
+      return Array.from(new Set([...pruned, ...newlySelectedInBasket]));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pantry, basketNames]);
+
   const displayedItems = poolNames
     .map((name) => {
-      const catItem = CATALOG_INGREDIENTS.find((c) => c.name === name);
       const pantryItem = pantry.find((p) => p.name === name);
+      const catItem = CATALOG_INGREDIENTS.find((c) => c.name === name);
+      const fromPantry = Boolean(pantryItem);
+      const fromBasket = basketNames.includes(name);
       return {
         name,
-        emoji: catItem?.emoji ?? pantryItem?.emoji ?? '🥘',
-        category: catItem?.category ?? pantryItem?.category ?? ('鲜蔬' as IngredientCategory),
+        emoji: pantryItem?.emoji ?? catItem?.emoji ?? '🥘',
+        category: pantryItem?.category ?? catItem?.category ?? ('鲜蔬' as IngredientCategory),
+        fromPantry,
+        fromBasket,
+        amountText: pantryItem ? `${pantryItem.amount}${pantryItem.unit}` : '',
       };
     })
     .filter((item) => {
@@ -401,18 +423,17 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
     })
     .sort((a, b) => {
       if (sourceTab !== 'selected') return 0;
-      const rank = (name: string) => {
-        if (selectedIngredients.includes(name)) return 0;
-        if (basketNames.includes(name)) return 1;
-        if (pantry.some((p) => p.name === name)) return 2;
-        return 3;
+      const rank = (item: typeof a) => {
+        if (selectedIngredients.includes(item.name)) return 0;
+        if (item.fromBasket) return 1;
+        return 2;
       };
-      return rank(a.name) - rank(b.name);
+      return rank(a) - rank(b);
     });
 
   const getEmojiForName = (name: string) =>
-    CATALOG_INGREDIENTS.find((c) => c.name === name)?.emoji ??
     pantry.find((p) => p.name === name)?.emoji ??
+    CATALOG_INGREDIENTS.find((c) => c.name === name)?.emoji ??
     '🥘';
 
   // 点击左侧三角「<」：三个厨具逆时针轮转；点击右侧三角「>」：顺时针轮转
@@ -561,6 +582,11 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
   };
 
   const handleStartCooking = () => {
+    if (selectedIngredients.length === 0) {
+      setDropWarning('请先将「我的食材」或「食材大全」已选食材放入厨具中哦～');
+      window.setTimeout(() => setDropWarning(null), 2200);
+      return;
+    }
     setIsCookingAnim(true);
     window.setTimeout(() => {
       const outcome = generateCookingOutcome({
@@ -926,37 +952,87 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
                   ))}
                 </div>
 
-                {/* 右侧网格食材池（可拖动多个食材至正中厨具） */}
-                <div className="flex-1 min-w-0 p-2 overflow-y-auto no-scrollbar grid grid-cols-5 sm:grid-cols-6 gap-1.5 content-start">
-                  {displayedItems.map((item) => {
-                    const active = selectedIngredients.includes(item.name);
-                    return (
+                {/* 右侧网格食材池（仅展示已录入+已选关联食材，可拖动多个至正中厨具） */}
+                <div className="flex-1 min-w-0 p-2 overflow-y-auto no-scrollbar">
+                  {displayedItems.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center px-3 py-4 gap-2">
+                      <p className="text-[11px] text-[#7D8777]">
+                        {poolNames.length === 0
+                          ? '暂无关联食材，请先在「我的食材」录入或在「食材大全」选中食材'
+                          : `暂无已录入或选中的「${sourceTab}」类食材`}
+                      </p>
                       <button
-                        key={item.name}
                         type="button"
-                        onPointerDown={(e) => handleIngredientPointerDown(e, item)}
-                        onPointerMove={handleIngredientPointerMove}
-                        onPointerUp={handleIngredientPointerUp}
-                        onPointerCancel={handleIngredientPointerUp}
-                        data-ingredient-name={item.name}
-                        className={`relative rounded-[11px] py-1.5 px-1 bg-white flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-all ${
-                          active
-                            ? 'border-2 border-[#E6BE6C] shadow-[0_2px_0_#E9D6A9]'
-                            : 'border border-[#E8ECE4] shadow-[0_1.5px_0_#E6EAE0] hover:border-[#91A982]'
-                        }`}
+                        onClick={
+                          poolNames.length === 0 ? onBack : () => setSourceTab('selected')
+                        }
+                        className="px-3 py-1 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[10.5px] font-semibold cursor-pointer"
                       >
-                        {active && (
-                          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#89A77A] text-white flex items-center justify-center shadow-2xs">
-                            <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
-                          </span>
-                        )}
-                        <span className="text-[18px] leading-none">{item.emoji}</span>
-                        <span className="text-[9.5px] font-medium text-[#42483F] truncate w-full text-center mt-1">
-                          {item.name}
-                        </span>
+                        {poolNames.length === 0 ? '去添加或选食材' : `查看全部 (${poolNames.length})`}
                       </button>
-                    );
-                  })}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 content-start">
+                      {displayedItems.map((item) => {
+                        const active = selectedIngredients.includes(item.name);
+                        const sourceBadge =
+                          item.fromBasket && item.fromPantry
+                            ? '已选'
+                            : item.fromBasket
+                              ? '大全'
+                              : '录入';
+                        return (
+                          <button
+                            key={item.name}
+                            type="button"
+                            onPointerDown={(e) => handleIngredientPointerDown(e, item)}
+                            onPointerMove={handleIngredientPointerMove}
+                            onPointerUp={handleIngredientPointerUp}
+                            onPointerCancel={handleIngredientPointerUp}
+                            data-ingredient-name={item.name}
+                            data-source={
+                              item.fromBasket && item.fromPantry
+                                ? 'both'
+                                : item.fromBasket
+                                  ? 'basket'
+                                  : 'pantry'
+                            }
+                            title={`${item.name}（${
+                              item.fromBasket && item.fromPantry
+                                ? '已录入且已在菜篮选中'
+                                : item.fromBasket
+                                  ? '来自食材大全选中'
+                                  : `来自我的食材录入${item.amountText ? ` · ${item.amountText}` : ''}`
+                            }）`}
+                            className={`relative rounded-[11px] py-1.5 px-1 bg-white flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-all ${
+                              active
+                                ? 'border-2 border-[#E6BE6C] shadow-[0_2px_0_#E9D6A9]'
+                                : 'border border-[#E8ECE4] shadow-[0_1.5px_0_#E6EAE0] hover:border-[#91A982]'
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-0.5 left-0.5 px-1 py-[1px] rounded-full text-[7px] font-bold leading-none ${
+                                item.fromBasket
+                                  ? 'bg-[#FDF1DC] text-[#A46828]'
+                                  : 'bg-[#E8EFE3] text-[#5B7350]'
+                              }`}
+                            >
+                              {sourceBadge}
+                            </span>
+                            {active && (
+                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#89A77A] text-white flex items-center justify-center shadow-2xs">
+                                <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
+                              </span>
+                            )}
+                            <span className="text-[18px] leading-none mt-1">{item.emoji}</span>
+                            <span className="text-[9.5px] font-medium text-[#42483F] truncate w-full text-center mt-1">
+                              {item.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1143,42 +1219,97 @@ export const CookingLabPage: React.FC<CookingLabPageProps> = ({
                 ))}
               </div>
 
-              {/* 4列食材方块网格 */}
-              <div className="flex-1 min-h-0 p-2.5 overflow-y-auto no-scrollbar grid grid-cols-4 gap-2 content-start">
-                {displayedItems.map((item) => {
-                  const active = selectedIngredients.includes(item.name);
-                  return (
+              {/* 4列食材方块网格（仅展示已录入+已选关联食材） */}
+              <div className="flex-1 min-h-0 p-2.5 overflow-y-auto no-scrollbar">
+                {displayedItems.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center px-4 py-6 gap-2.5">
+                    <p className="text-[12px] text-[#7D8777] leading-relaxed">
+                      {poolNames.length === 0
+                        ? '暂无关联食材，请先在「我的食材」录入或在「食材大全」选中食材'
+                        : `暂无已录入或选中的「${sourceTab}」类食材`}
+                    </p>
                     <button
-                      key={item.name}
                       type="button"
-                      onPointerDown={(e) => handleIngredientPointerDown(e, item)}
-                      onPointerMove={handleIngredientPointerMove}
-                      onPointerUp={handleIngredientPointerUp}
-                      onPointerCancel={handleIngredientPointerUp}
-                      data-ingredient-name={item.name}
-                      className={`relative rounded-[13px] py-2 px-1 bg-white flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-all ${
-                        active
-                          ? 'border-2 border-[#E6BE6C] shadow-[0_2px_0_#E9D6A9]'
-                          : 'border border-[#E5EAE0] shadow-[0_1.5px_0_#E5EAE0] hover:border-[#91A982]'
-                      }`}
+                      onClick={
+                        poolNames.length === 0 ? onBack : () => setSourceTab('selected')
+                      }
+                      className="px-3.5 py-1.5 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[11.5px] font-semibold cursor-pointer"
                     >
-                      {active && (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#89A77A] text-white flex items-center justify-center shadow-2xs">
-                          <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
-                        </span>
-                      )}
-                      <span className="text-[22px] leading-none">{item.emoji}</span>
-                      <span className="text-[11px] font-semibold text-[#42483F] mt-1.5 truncate w-full text-center">
-                        {item.name}
-                      </span>
+                      {poolNames.length === 0 ? '去添加或选食材' : `查看全部 (${poolNames.length})`}
                     </button>
-                  );
-                })}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2 content-start">
+                    {displayedItems.map((item) => {
+                      const active = selectedIngredients.includes(item.name);
+                      const sourceBadge =
+                        item.fromBasket && item.fromPantry
+                          ? '已选'
+                          : item.fromBasket
+                            ? '大全'
+                            : '录入';
+                      return (
+                        <button
+                          key={item.name}
+                          type="button"
+                          onPointerDown={(e) => handleIngredientPointerDown(e, item)}
+                          onPointerMove={handleIngredientPointerMove}
+                          onPointerUp={handleIngredientPointerUp}
+                          onPointerCancel={handleIngredientPointerUp}
+                          data-ingredient-name={item.name}
+                          data-source={
+                            item.fromBasket && item.fromPantry
+                              ? 'both'
+                              : item.fromBasket
+                                ? 'basket'
+                                : 'pantry'
+                          }
+                          title={`${item.name}（${
+                            item.fromBasket && item.fromPantry
+                              ? '已录入且已在菜篮选中'
+                              : item.fromBasket
+                                ? '来自食材大全选中'
+                                : `来自我的食材录入${item.amountText ? ` · ${item.amountText}` : ''}`
+                          }）`}
+                          className={`relative rounded-[13px] py-2 px-1 bg-white flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition-all ${
+                            active
+                              ? 'border-2 border-[#E6BE6C] shadow-[0_2px_0_#E9D6A9]'
+                              : 'border border-[#E5EAE0] shadow-[0_1.5px_0_#E5EAE0] hover:border-[#91A982]'
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-1 left-1 px-1 py-[1px] rounded-full text-[7.5px] font-bold leading-none ${
+                              item.fromBasket
+                                ? 'bg-[#FDF1DC] text-[#A46828]'
+                                : 'bg-[#E8EFE3] text-[#5B7350]'
+                            }`}
+                          >
+                            {sourceBadge}
+                          </span>
+                          {active && (
+                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#89A77A] text-white flex items-center justify-center shadow-2xs">
+                              <Check className="w-2.5 h-2.5" strokeWidth={2.8} />
+                            </span>
+                          )}
+                          <span className="text-[22px] leading-none mt-1.5">{item.emoji}</span>
+                          <span className="text-[11px] font-semibold text-[#42483F] mt-1.5 truncate w-full text-center">
+                            {item.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </section>
 
             {/* 3. 底部烹饪台：左上方用餐人数 + 中间单锅具及左右切换三角 + 右下角开始烹饪 */}
             <section className="shrink-0 pt-1 pb-0.5 px-0.5 flex flex-col relative">
+              {dropWarning && (
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-[#A45D41] text-white text-[10.5px] font-semibold shadow-md whitespace-nowrap z-30">
+                  {dropWarning}
+                </div>
+              )}
               {/* 顶部行：左用餐人数 + 右重置调料提示 */}
               <div className="flex items-start justify-between">
                 <div className="flex flex-col items-start gap-1">

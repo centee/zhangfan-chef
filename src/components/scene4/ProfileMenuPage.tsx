@@ -116,7 +116,7 @@ const FAQ_LIST = [
   },
   {
     q: '市集和橱窗购买的商品在哪里查看物流？',
-    a: '所有市集下单及购物车结算生成的模拟订单，都会实时同步到「订单」页面，可查看待发货、运输中及已完成状态。',
+    a: '所有市集下单及购物车结算生成的体验订单，都会实时同步到「订单」页面，可查看待发货、运输中及已完成状态。',
   },
   {
     q: '「食材」冰箱库里的保质期提醒如何触发？',
@@ -143,7 +143,7 @@ const GUIDELINES_SECTIONS = [
   },
   {
     title: '四、风物市集与橱窗诚信',
-    body: '个人橱窗与风物市集展示需与真实实物或配方内容相符，本版本中下单与物流状态为原型交互演示，不会产生真实扣款。',
+    body: '个人橱窗与风物市集展示需与真实实物或配方内容相符，当前下单与物流流程为体验功能，不会产生真实扣款。',
   },
 ];
 
@@ -1018,7 +1018,7 @@ export const ProfileMenuPage: React.FC<ProfileMenuPageProps> = ({
                         className="px-2.5 py-1 rounded-full bg-[#FDF0EA] text-[#A45D41] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Truck className="w-3 h-3" />
-                        <span>模拟发货</span>
+                        <span>体验发货</span>
                       </button>
                     )}
 
@@ -1334,7 +1334,7 @@ export const ProfileMenuPage: React.FC<ProfileMenuPageProps> = ({
               }}
               className="px-4 py-1.5 rounded-full bg-[#E99A68] hover:bg-[#e18d58] text-[#42483F] text-[12px] font-bold cursor-pointer"
             >
-              模拟扫好友名片
+              扫码添加示例好友
             </button>
           </div>
 
@@ -1718,7 +1718,7 @@ export const ProfileMenuPage: React.FC<ProfileMenuPageProps> = ({
             type="button"
             onClick={() => {
               setCacheSizeMb(0.4);
-              setCacheNotice('已清理本地临时图片与配方缓存');
+              setCacheNotice('已清理本地图片与配方缓存');
             }}
             className="px-3.5 py-1.5 rounded-full bg-[#FAFAF6] hover:bg-[#E8EFE3] border border-[#E8EFE3] text-[12px] font-semibold text-[#42483F] cursor-pointer"
           >

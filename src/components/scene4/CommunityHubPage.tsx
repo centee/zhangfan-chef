@@ -36,6 +36,7 @@ interface CommunityHubPageProps {
   onOpenMarket: () => void;
   onToggleLikePost: (id: string) => void;
   onOpenPostDetail: (postId: string) => void;
+  onOpenCreatorProfile?: (authorName: string) => void;
   onOpenChallenge: (challengeId: string) => void;
   onAddPost: (draft: {
     title: string;
@@ -65,6 +66,7 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
   onOpenMarket,
   onToggleLikePost,
   onOpenPostDetail,
+  onOpenCreatorProfile,
   onOpenChallenge,
   onAddPost,
 }) => {
@@ -202,12 +204,22 @@ export const CommunityHubPage: React.FC<CommunityHubPageProps> = ({
           )}
 
           <div className="flex items-center justify-between gap-1 text-[11px] text-[#8A9185]">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                if (onOpenCreatorProfile) {
+                  e.stopPropagation();
+                  onOpenCreatorProfile(post.user);
+                }
+              }}
+              title={`查看 ${post.user} 的创作者主页`}
+              className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group hover:opacity-80"
+            >
               <span className="w-4.5 h-4.5 rounded-full bg-[#E8EFE3] text-[#5B7350] text-[10px] font-bold flex items-center justify-center shrink-0">
                 {post.user.slice(0, 1)}
               </span>
-              <span className="truncate">{post.user}</span>
-            </div>
+              <span className="truncate group-hover:text-[#5B7350]">{post.user}</span>
+            </button>
 
             <button
               type="button"

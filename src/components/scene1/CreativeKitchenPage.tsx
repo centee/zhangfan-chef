@@ -338,14 +338,14 @@ export const CreativeKitchenPage: React.FC<CreativeKitchenPageProps> = ({
                       收费学习食谱 · ¥{selectedItem.price.toFixed(1)}
                     </div>
                     <p className="text-[12px] text-[#687063]">
-                      作者「{selectedItem.author}」分享的独家配方，包含完整比例与火候秘诀（原型演示支持一键模拟解锁）。
+                      作者「{selectedItem.author}」分享的独家配方，包含完整比例与火候秘诀（当前为体验模式，点击即可解锁学习，不会产生真实扣款）。
                     </p>
                     <button
                       type="button"
                       onClick={() => onUnlockPaid(selectedItem.id)}
                       className="px-5 py-2 rounded-full bg-[#E99A68] text-[#42483F] text-[13px] font-semibold cursor-pointer"
                     >
-                      模拟解锁学习（¥{selectedItem.price.toFixed(1)}）
+                      体验解锁学习（¥{selectedItem.price.toFixed(1)}）
                     </button>
                   </div>
                 ) : (

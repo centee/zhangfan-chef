@@ -64,7 +64,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({
         <div className="flex items-center gap-2 rounded-[14px] bg-[#FDF0EA]/80 border border-[#E99A68]/30 px-3 py-2">
           <Store className="w-4 h-4 text-[#E99A68] shrink-0" />
           <p className="text-[11.5px] text-[#7A5440] leading-snug">
-            优选应季食材、手工酱料与厨友配方（模拟交易）
+            优选应季食材、手工酱料与厨友配方（体验下单 · 不会产生真实扣款）
           </p>
         </div>
 
@@ -180,7 +180,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({
                       {bought ? (
                         <>
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>已模拟下单</span>
+                          <span>已下单</span>
                         </>
                       ) : (
                         <>

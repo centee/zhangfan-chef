@@ -122,11 +122,11 @@ export const RegionalDishDetailPage: React.FC<RegionalDishDetailPageProps> = ({
 
     const copied = await tryCopyToClipboard(shareUrl);
     if (copied) {
-      setShareFeedback({ type: 'success', message: '链接已复制（前端演示分享链接）' });
+      setShareFeedback({ type: 'success', message: '分享链接已复制' });
     } else {
       setShareFeedback({
         type: 'error',
-        message: '自动复制失败，请手动复制下方演示链接：',
+        message: '自动复制失败，请手动复制下方链接：',
         manualLink: shareUrl,
       });
     }
@@ -412,7 +412,7 @@ export const RegionalDishDetailPage: React.FC<RegionalDishDetailPageProps> = ({
 
           {dish.isLocalDemo && (
             <p className="text-[11px] text-[#8A9185]">
-              说明：本地上传的图片与视频仅在当前浏览器会话内有效，刷新页面后不保证保留。
+              提示：本地上传的图片与视频仅保存在当前浏览会话中，刷新页面后不会保留。
             </p>
           )}
 

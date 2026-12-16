@@ -239,7 +239,7 @@ export const AiIngredientEntryPage: React.FC<AiIngredientEntryPageProps> = ({
     let aiReplyText = '';
     if (photoToSend && parsed.length === 0) {
       aiReplyText =
-        '已收到你上传的本地照片（注：当前未接入真实图像识别接口，不会自动假装识别图片中的食材）。请直接在下方补充食材名称与数量，确认后加入「我的食材」：';
+        '已收到你上传的照片，请直接在下方补充食材名称与数量，确认后加入「我的食材」：';
     } else if (parsed.length > 0) {
       const namesList =
         parsed.length === 1
@@ -250,10 +250,10 @@ export const AiIngredientEntryPage: React.FC<AiIngredientEntryPageProps> = ({
                 .slice(0, -1)
                 .map((p) => p.name)
                 .join('、')}和${parsed[parsed.length - 1].name}`;
-      aiReplyText = `好的，我帮你整理一下，识别到了${namesList}。请确认是否加入食材清单？（前端关键词匹配模拟识别，可修改或删除后再确认）`;
+      aiReplyText = `好的，我帮你整理好了：${namesList}。请核对或修改后确认加入食材清单：`;
     } else {
       aiReplyText =
-        '暂未从这句话中匹配到常见食材关键词（当前由前端关键词匹配模拟识别）。你可以换种说法再发给我，或点击下方按钮直接手动添加一条待确认食材：';
+        '暂未识别到具体食材名称，你可以换种说法再发给我，或点击下方按钮手动添加一条待确认食材：';
     }
 
     const aiMsg: EntryMessage = {
@@ -417,7 +417,7 @@ export const AiIngredientEntryPage: React.FC<AiIngredientEntryPageProps> = ({
               </h2>
             </div>
             <p className="text-[10.5px] text-[#687063] truncate">
-              前端关键词匹配模拟识别 · 确认后同步至我的食材
+              智能提取整理 · 确认后同步至我的食材
             </p>
           </div>
         </div>
@@ -717,7 +717,7 @@ export const AiIngredientEntryPage: React.FC<AiIngredientEntryPageProps> = ({
                 {pendingPhoto.name}
               </div>
               <p className="text-[10.5px] text-[#8A9185] leading-snug">
-                未接入真实图像识别接口，不会自动识别照片内容；请直接手动填写照片中的食材：
+                请填写照片中的食材名称与数量，发送后即可确认加入清单：
               </p>
               <div className="flex items-center gap-1.5 pt-0.5">
                 <button

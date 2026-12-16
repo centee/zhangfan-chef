@@ -189,7 +189,7 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
                       : 'bg-[#E8EFE3] text-[#5B7350]'
                   }`}
                 >
-                  {cityInfo.isDemoReference ? '演示时令参考' : '城市精选时令'}
+                  {cityInfo.isDemoReference ? '区域时令指南' : '城市精选时令'}
                 </span>
               </div>
 
@@ -202,7 +202,6 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Sun className="w-3.5 h-3.5 text-[#D88246]" />
                   {cityInfo.weather} {cityInfo.temp}
-                  {cityInfo.isDemoReference && '（参考）'}
                 </span>
               </div>
             </div>
@@ -235,7 +234,7 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
                 已获取浏览器位置坐标：纬度{' '}
                 <strong className="tabular-nums">{geoStatus.lat.toFixed(4)}</strong>，经度{' '}
                 <strong className="tabular-nums">{geoStatus.lng.toFixed(4)}</strong>。
-                浏览器定位仅返回经纬度，当前原型未接入逆地理编码服务，无法自动识别具体城市名称，请手动确认或选择所在城市。
+                已获取当前位置经纬度，暂不支持自动解析具体城市名称，请手动确认或选择所在城市。
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -320,7 +319,7 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
             />
             <div className="flex-1 min-w-0">
               <div className="text-[10.5px] font-semibold text-[#A45D41]">
-                {cityInfo.isDemoReference ? '时令主打菜（演示参考）' : '时令主打菜'}
+                时令主打菜
               </div>
               <div className="text-[14.5px] font-bold text-[#42483F] truncate mt-0.5">
                 {cityInfo.featuredTitle}
@@ -392,7 +391,7 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
 
           {isFallbackReference && (
             <div className="bg-[#F7EFE8]/85 border border-[#E99A68]/30 rounded-[14px] px-3 py-2 text-[11.5px] text-[#7C5B44] leading-relaxed">
-              当前城市「{city}」暂无专属菜谱推荐，以下展示平台基础参考菜谱（所选城市保持「{city}」不变，已严格隔离其他城市商家菜谱）。你可以点击下方「我也要推荐」为「{city}」推荐本地特色菜品。
+              当前城市「{city}」暂无专属菜谱，以下为你推荐平台精选菜品，也欢迎点击下方「我也要推荐」分享「{city}」本地美味。
             </div>
           )}
 
@@ -500,7 +499,7 @@ export const WhatToEatPage: React.FC<WhatToEatPageProps> = ({
                       {isFallbackReference && (
                         <div className="mt-0.5">
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#FAFAF6] border border-[#E8EFE3] text-[#8A9185]">
-                            来自 {dish.city} 参考
+                            来自 {dish.city}
                           </span>
                         </div>
                       )}

@@ -434,7 +434,7 @@ export const CommunityComposePage: React.FC<CommunityComposePageProps> = ({
                 从本地设备添加美食照片或视频
               </div>
               <p className="text-[11px] text-[#8A9185]">
-                未提供预设素材库，必须选择至少 1 份真实本地图片或视频
+                请选择至少 1 张本地图片或 1 个视频后发布
               </p>
             </div>
           )}
@@ -654,7 +654,7 @@ export const CommunityComposePage: React.FC<CommunityComposePageProps> = ({
             <div className="rounded-[16px] border border-[#E8EFE3] bg-[#FAFAF6] p-3 space-y-2.5">
               {mediaItems.length === 0 ? (
                 <div className="text-[12px] text-[#8A9185] text-center py-4">
-                  上传本地图片或视频后即可在此预览真实排版效果
+                  添加图片或视频后即可在此预览发布效果
                 </div>
               ) : (
                 <>
@@ -706,9 +706,9 @@ export const CommunityComposePage: React.FC<CommunityComposePageProps> = ({
           )}
         </section>
 
-        {/* 底部留白提示：说明当前为本地前端演示 */}
+        {/* 底部本地媒体提示 */}
         <p className="text-[11px] text-[#8A9185] text-center pb-2">
-          提示：当前为纯前端本地演示，所选图片与视频仅在本次浏览器会话中预览，不会上传至远端服务器。
+          提示：所选图片与视频仅保存在当前浏览会话中，刷新页面后不会保留。
         </p>
       </form>
 

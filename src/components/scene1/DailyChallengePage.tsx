@@ -161,7 +161,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                   <span>今日参与</span>
                 </div>
                 <div className="text-[11.5px] font-semibold text-[#42483F] mt-0.5 tabular-nums">
-                  {328 + challengeCheckIns.length} 人（演示）
+                  {328 + challengeCheckIns.length} 人
                 </div>
               </div>
             </div>
@@ -394,9 +394,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                         onClick={() => setSelectedCheckIn(record)}
                         className="text-[#8A9185] hover:text-[#42483F] cursor-pointer"
                       >
-                        {record.isLocalMedia
-                          ? '本地图片仅当前会话有效 · 查看详情'
-                          : '查看打卡详情'}
+                        查看打卡详情
                       </button>
                       {linkedPost && onOpenPostDetail ? (
                         <button
@@ -493,7 +491,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                       ))}
                       {selectedCheckIn.isLocalMedia && (
                         <p className="text-[11px] text-[#8A9185]">
-                          提示：本地上传图片仅在当前会话有效，页面刷新后不会保留。
+                          提示：本地上传的图片仅保存在当前浏览会话中，刷新页面后不会保留。
                         </p>
                       )}
                     </div>

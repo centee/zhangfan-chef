@@ -10,6 +10,7 @@ interface FloatingVegetableBasketProps {
   basketCount: number;
   isHidden: boolean;
   hasBottomNav: boolean;
+  bottomSafeOffset?: number;
   isHoveringDrop: boolean;
   bounceKey: number;
   onOpenCookingLab: () => void;
@@ -32,6 +33,7 @@ export const FloatingVegetableBasket: React.FC<FloatingVegetableBasketProps> = (
   basketCount,
   isHidden,
   hasBottomNav,
+  bottomSafeOffset = 0,
   isHoveringDrop,
   bounceKey,
   onOpenCookingLab,
@@ -75,7 +77,12 @@ export const FloatingVegetableBasket: React.FC<FloatingVegetableBasketProps> = (
   }, [bounceKey]);
 
   const clampPosition = useCallback(
-    (x: number, y: number, bounds = containerSize, bottomSafe = hasBottomNav ? BOTTOM_NAV_SAFE : BOTTOM_SUBPAGE_SAFE) => {
+    (
+      x: number,
+      y: number,
+      bounds = containerSize,
+      bottomSafe = (hasBottomNav ? BOTTOM_NAV_SAFE : BOTTOM_SUBPAGE_SAFE) + bottomSafeOffset
+    ) => {
       const minX = EDGE_MARGIN;
       const maxX = Math.max(EDGE_MARGIN, bounds.width - BASKET_SIZE.width - EDGE_MARGIN);
       const minY = TOP_SAFE;
@@ -86,26 +93,29 @@ export const FloatingVegetableBasket: React.FC<FloatingVegetableBasketProps> = (
         y: Math.min(Math.max(y, minY), maxY),
       };
     },
-    [containerSize, hasBottomNav]
+    [containerSize, hasBottomNav, bottomSafeOffset]
   );
 
   // Track mobile container dimensions; keep position persistent across page switches (NO edge snap)
   useEffect(() => {
-    const bottomSafe = hasBottomNav ? BOTTOM_NAV_SAFE : BOTTOM_SUBPAGE_SAFE;
+    const bottomSafe = (hasBottomNav ? BOTTOM_NAV_SAFE : BOTTOM_SUBPAGE_SAFE) + bottomSafeOffset;
     const updateBounds = () => {
       const el = containerRef.current;
       const width = el ? el.clientWidth : 393;
       const height = el ? el.clientHeight : 852;
-      setContainerSize({ width, height });
+      setContainerSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
 
       onPositionChange((prev) => {
         if (!prev) {
           return {
             x: EDGE_MARGIN + 4,
-            y: Math.max(TOP_SAFE, height - BOTTOM_NAV_SAFE - BASKET_SIZE.height - 6),
+            y: Math.max(TOP_SAFE, height - bottomSafe - BASKET_SIZE.height - 6),
           };
         }
-        return clampPosition(prev.x, prev.y, { width, height }, bottomSafe);
+        const next = clampPosition(prev.x, prev.y, { width, height }, bottomSafe);
+        return next.x === prev.x && next.y === prev.y ? prev : next;
       });
     };
 
@@ -122,7 +132,7 @@ export const FloatingVegetableBasket: React.FC<FloatingVegetableBasketProps> = (
       window.removeEventListener('resize', updateBounds);
       observer?.disconnect();
     };
-  }, [containerRef, hasBottomNav, clampPosition, onPositionChange]);
+  }, [containerRef, hasBottomNav, bottomSafeOffset, clampPosition, onPositionChange]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!position || isHidden) return;

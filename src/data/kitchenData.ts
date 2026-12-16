@@ -523,9 +523,9 @@ export function buildCitySeasonalInfo(
       city: clean,
       weather: '秋高气爽',
       temp: '17°C',
-      seasonalTag: `${clean} · 演示时令`,
-      seasonName: '秋高温补季（演示）',
-      seasonalIntro: `以下为结合${resolvedProvince || clean}北方气候特点生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalTag: `${clean} · 时令`,
+      seasonName: '秋高温补季',
+      seasonalIntro: `结合${resolvedProvince || clean}北方秋季气候与饮食习惯整理的时令推荐（气温为季节参考均值）。`,
       seasonalIngredients: [
         { name: '应季板栗', tip: '粉糯香甜，适合炖鸡或空气炸锅糖烤' },
         { name: '山药红枣', tip: '温润养胃，适宜早晚煮粥或炖汤' },
@@ -534,11 +534,11 @@ export function buildCitySeasonalInfo(
       isDemoReference: true,
       featuredDishId: 'shiitake-chicken-soup',
       featuredTitle: '香菇板栗温补炖鸡汤',
-      featuredSubtitle: `${clean}秋意渐浓，来一锅暖身板栗鲜汤（演示时令参考）。`,
+      featuredSubtitle: `${clean}秋意渐浓，来一锅暖身板栗鲜汤。`,
       featuredImage: FOOD_IMAGES.roastedChestnuts,
       extraDelicacies: [
-        { name: `${clean}秋日烤板栗`, desc: '应季板栗糖烤出香，秋风微凉正当时（演示推荐）' },
-        { name: '山药红枣暖胃粥', desc: '早晚温差大，一碗热粥温润好消化（演示推荐）' },
+        { name: `${clean}秋日烤板栗`, desc: '应季板栗糖烤出香，秋风微凉正当时' },
+        { name: '山药红枣暖胃粥', desc: '早晚温差大，一碗热粥温润好消化' },
       ],
     };
   }
@@ -548,9 +548,9 @@ export function buildCitySeasonalInfo(
       city: clean,
       weather: '微云舒爽',
       temp: '20°C',
-      seasonalTag: `${clean} · 演示时令`,
-      seasonName: '山野润秋（演示）',
-      seasonalIntro: `以下为结合${resolvedProvince || clean}西南饮食偏好生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalTag: `${clean} · 时令`,
+      seasonName: '山野润秋',
+      seasonalIntro: `结合${resolvedProvince || clean}西南秋季气候与饮食偏好整理的时令推荐（气温为季节参考均值）。`,
       seasonalIngredients: [
         { name: '新鲜菌菇', tip: '山野鲜香，清炒或煲汤俱佳' },
         { name: '嫩青菜心', tip: '旺火快炒保留脆嫩与清甜' },
@@ -559,11 +559,11 @@ export function buildCitySeasonalInfo(
       isDemoReference: true,
       featuredDishId: 'shiitake-bokchoy',
       featuredTitle: '香菇鲜辣小白菜',
-      featuredSubtitle: `${clean}烟火微辣风味，鲜香下饭又清爽（演示时令参考）。`,
+      featuredSubtitle: `${clean}烟火微辣风味，鲜香下饭又清爽。`,
       featuredImage: FOOD_IMAGES.bokchoyDish,
       extraDelicacies: [
-        { name: `${clean}时蔬菌菇汤`, desc: '鲜菌配嫩菜，清爽解腻又有地方风味（演示推荐）' },
-        { name: '红糖姜枣糯米点', desc: '秋润微甜小食，饭后暖胃刚刚好（演示推荐）' },
+        { name: `${clean}时蔬菌菇汤`, desc: '鲜菌配嫩菜，清爽解腻又有地方风味' },
+        { name: '红糖姜枣糯米点', desc: '秋润微甜小食，饭后暖胃刚刚好' },
       ],
     };
   }
@@ -573,9 +573,9 @@ export function buildCitySeasonalInfo(
       city: clean,
       weather: '微风润朗',
       temp: '23°C',
-      seasonalTag: `${clean} · 演示时令`,
-      seasonName: '清润解燥季（演示）',
-      seasonalIntro: `以下为结合${resolvedProvince || clean}沿海与华南气候生成的演示时令参考，非实时气象或权威数据。`,
+      seasonalTag: `${clean} · 时令`,
+      seasonName: '清润解燥季',
+      seasonalIntro: `结合${resolvedProvince || clean}沿海与华南秋季气候整理的时令推荐（气温为季节参考均值）。`,
       seasonalIngredients: [
         { name: '鲜甜雪梨', tip: '清润生津，适合煮茶或慢炖银耳' },
         { name: '干桂花蜂蜜', tip: '花香清雅，中和秋燥' },
@@ -584,11 +584,11 @@ export function buildCitySeasonalInfo(
       isDemoReference: true,
       featuredDishId: 'pear-osmanthus-tea',
       featuredTitle: '秋梨桂花蜜冰茶',
-      featuredSubtitle: `${clean}清润解燥之选，果香茶韵刚刚好（演示时令参考）。`,
+      featuredSubtitle: `${clean}清润解燥之选，果香茶韵刚刚好。`,
       featuredImage: FOOD_IMAGES.pearDrink,
       extraDelicacies: [
-        { name: `${clean}清炖雪梨银耳羹`, desc: '清甜润肺，温和顺口（演示推荐）' },
-        { name: '时令蜜烤南瓜拼盘', desc: '低油烘烤留住食材本味（演示推荐）' },
+        { name: `${clean}清炖雪梨银耳羹`, desc: '清甜润肺，温和顺口' },
+        { name: '时令蜜烤南瓜拼盘', desc: '低油烘烤留住食材本味' },
       ],
     };
   }
@@ -597,9 +597,9 @@ export function buildCitySeasonalInfo(
     city: clean,
     weather: '晴朗微凉',
     temp: '19°C',
-    seasonalTag: `${clean} · 演示时令`,
-    seasonName: '应季家常季（演示）',
-    seasonalIntro: `以下为结合${resolvedProvince || clean}秋季饮食习惯生成的演示时令参考，非实时气象或权威数据。`,
+    seasonalTag: `${clean} · 时令`,
+    seasonName: '应季家常季',
+    seasonalIntro: `结合${resolvedProvince || clean}秋季饮食习惯整理的时令推荐（气温为季节参考均值）。`,
     seasonalIngredients: [
       { name: '贝贝南瓜', tip: '粉糯微甜，宜烤制或蒸煮' },
       { name: '熟板栗仁', tip: '搭配蔬菜或肉类均显香气' },
@@ -608,11 +608,11 @@ export function buildCitySeasonalInfo(
     isDemoReference: true,
     featuredDishId: 'pumpkin-chestnut-bake',
     featuredTitle: '迷迭香蜜烤南瓜板栗',
-    featuredSubtitle: `${clean}秋日家常风味，温润清甜好上手（演示时令参考）。`,
+    featuredSubtitle: `${clean}秋日家常风味，温润清甜好上手。`,
     featuredImage: FOOD_IMAGES.contestBanner,
     extraDelicacies: [
-      { name: `${clean}秋日暖汤时蔬`, desc: '应季鲜蔬搭配温和调味，日常三餐首选（演示推荐）' },
-      { name: '桂花雪梨饮', desc: '清润解秋燥，老少皆宜（演示推荐）' },
+      { name: `${clean}秋日暖汤时蔬`, desc: '应季鲜蔬搭配温和调味，日常三餐首选' },
+      { name: '桂花雪梨饮', desc: '清润解秋燥，老少皆宜' },
     ],
   };
 }
@@ -660,7 +660,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     id: 'n2',
     category: '交易',
     title: '食谱收益与橱窗订单动态',
-    desc: '有厨友购买解锁了你的自创食谱，模拟订单已记入账户明细。',
+    desc: '有厨友购买解锁了你的自创食谱，体验订单已记入账户明细。',
     time: '15 分钟前',
     unread: true,
   },

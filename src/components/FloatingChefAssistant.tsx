@@ -8,6 +8,7 @@ interface FloatingChefAssistantProps {
   form: AssistantForm;
   isChatOpen: boolean;
   isHidden?: boolean;
+  bottomSafeOffset?: number;
   onToggleForm: () => void;
   onOpenChat: () => void;
 }
@@ -28,6 +29,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
   form,
   isChatOpen,
   isHidden = false,
+  bottomSafeOffset = 0,
   onToggleForm,
   onOpenChat,
 }) => {
@@ -73,14 +75,14 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
       const minX = EDGE_MARGIN;
       const maxX = Math.max(EDGE_MARGIN, bounds.width - width - EDGE_MARGIN);
       const minY = TOP_SAFE;
-      const maxY = Math.max(TOP_SAFE, bounds.height - BOTTOM_NAV_SAFE - height);
+      const maxY = Math.max(TOP_SAFE, bounds.height - (BOTTOM_NAV_SAFE + bottomSafeOffset) - height);
 
       return {
         x: Math.min(Math.max(x, minX), maxX),
         y: Math.min(Math.max(y, minY), maxY),
       };
     },
-    [getSizeForForm]
+    [getSizeForForm, bottomSafeOffset]
   );
 
   const formRef = useRef<AssistantForm>(form);
@@ -103,7 +105,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
           const size = getSizeForForm(activeForm);
           return {
             x: Math.max(EDGE_MARGIN, width - size.width - EDGE_MARGIN),
-            y: Math.max(TOP_SAFE, height - BOTTOM_NAV_SAFE - size.height - 8),
+            y: Math.max(TOP_SAFE, height - (BOTTOM_NAV_SAFE + bottomSafeOffset) - size.height - 8),
           };
         }
         const next = clampPosition(prev.x, prev.y, activeForm, { width, height });
@@ -124,7 +126,7 @@ export const FloatingChefAssistant: React.FC<FloatingChefAssistantProps> = ({
       window.removeEventListener('resize', updateBounds);
       observer?.disconnect();
     };
-  }, [containerRef, clampPosition, getSizeForForm]);
+  }, [containerRef, clampPosition, getSizeForForm, bottomSafeOffset]);
 
   // Preserve current edge/position and prevent clipping when morphing between hat and human
   const prevFormRef = useRef<AssistantForm>(form);

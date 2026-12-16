@@ -150,7 +150,7 @@ export const ProfileShowcasePage: React.FC<ProfileShowcasePageProps> = ({
             <div className="min-w-0">
               <div className="text-[14px] font-bold text-[#42483F]">掌饭个人小厨橱窗</div>
               <p className="text-[11px] text-[#687063]">
-                管理应季食材、水果与创新菜谱配方卡，支持库存调整与上下架（模拟演示）
+                管理应季食材、水果与创新菜谱配方卡，支持库存调整与上下架
               </p>
             </div>
           </div>

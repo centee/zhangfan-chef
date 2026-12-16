@@ -239,7 +239,7 @@ export const RecipeDetailSheet: React.FC<{
 
               {recipe.isLocalDemo && (
                 <p className="text-[11px] text-[#8A9185]">
-                  提示：本地上传的图片与视频仅在当前浏览器会话内有效，刷新页面后不保证保留。
+                  提示：本地上传的图片与视频仅保存在当前浏览会话中，刷新页面后不会保留。
                 </p>
               )}
             </div>
